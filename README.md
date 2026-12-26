@@ -4,6 +4,32 @@ Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty an
 
 Open `index.html` (Thomasville Chevron) or `outrun.html` (Thomasville Outrun) in Chrome/Edge, or the GitHub Pages links, and allow the camera. Both pages use the same scanner.
 
+## Item photos
+
+`item-photo.html` is a phone page for store workers:
+
+https://aqua2lab.github.io/barcode-scanner/item-photo.html
+
+A worker picks Chevron or Outrun, enters a cashier name, takes a photo, types the item name and quantity, and saves. The page shrinks the photo on the phone, stores it in a Google Drive folder named `Item Photos`, and adds a row to an `Item Photos` tab in the same **Barcode Scanner Inventory** spreadsheet. Scanner counts stay on the first tab.
+
+The scanner pages link here. The photo page uses the same Apps Script web app URL as the scanner.
+
+### Update the inventory Apps Script (one time)
+
+The live scanner script must be updated before Save can store photos. Until then the photo page still opens, and Save tells the worker the sheet is not connected yet.
+
+1. Open the **Barcode Scanner Inventory** spreadsheet.
+2. Open **Extensions → Apps Script**.
+3. Replace the contents of `Code.gs` with the full file `Code.gs` from this repo. Save.
+4. **Deploy → Manage deployments**. Edit the existing web app deployment (the one whose URL is already in `app.js`). Choose **New version**. Do not create a second deployment, or the scanner URL will change.
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+5. Authorize the script when Google asks. It now needs Google Drive as well as the spreadsheet, so it can save photos in the `Item Photos` folder.
+6. Open the `/exec` URL once. It should say `Barcode Scanner Inventory endpoint is running.`
+7. Save one test from the photo page. Confirm the row is on the **Item Photos** tab only, and the picture is in the Drive folder. Scanner saves must still land on the first tab.
+
+The script ignores a second Save with the same entry id, so a retry after a dropped connection does not add a second row.
+
 ## ACH payment setup
 
 `ach.html` is a separate page for Varsa Group LLC payees:

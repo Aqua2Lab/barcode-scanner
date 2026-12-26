@@ -81,6 +81,8 @@ assert.ok(chevron.html.includes('id="cashier"'));
 assert.ok(chevron.html.indexOf('id="p1"') < chevron.html.indexOf('id="cashier"'));
 assert.ok(chevron.html.indexOf('id="cashier"') < chevron.html.indexOf('id="p2"'));
 assert.ok(chevron.html.includes('id="manualUpc"'));
+assert.ok(chevron.html.includes('href="item-photo.html?store=Chevron"'));
+assert.ok(chevron.html.includes('Photo an item'));
 
 const outrun = render('Outrun', 'Thomasville Outrun');
 assert.strictEqual(outrun.store, 'Outrun');
@@ -88,6 +90,8 @@ assert.strictEqual(outrun.title, 'Thomasville Outrun');
 assert.ok(outrun.html.includes('>Outrun<'));
 assert.ok(outrun.html.includes('Thomasville Outrun'));
 assert.ok(outrun.html.includes('Type UPC instead'));
+assert.ok(outrun.html.includes('href="item-photo.html?store=Outrun"'));
+assert.ok(outrun.html.includes('Photo an item'));
 assert.ok(outrun.html.includes('Count individual items, not boxes or cartons. Example: a carton of 10 packs = 10.'));
 assert.strictEqual(
   chevron.html.replace(/Chevron/g, 'STORE').replace(/Thomasville STORE/g, 'NAME'),
@@ -106,6 +110,11 @@ assert.ok(gs.includes("d.cashier || ''"));
 assert.ok(gs.includes("sh.getRange(1, 7).setValue('Store')"));
 assert.ok(gs.includes("sh.getRange(1, 8).setValue('Cashier')"));
 assert.ok(!/insertColumn|moveColumns|deleteColumn/.test(gs));
+assert.ok(gs.includes("d.kind === 'itemPhoto'"));
+assert.ok(gs.includes("getSheetByName(ITEM_PHOTO_TAB)") || gs.includes("getSheetByName('Item Photos')"));
+assert.ok(gs.includes("ITEM_PHOTO_TAB = 'Item Photos'"));
+assert.ok(gs.includes("ITEM_PHOTO_FOLDER = 'Item Photos'"));
+assert.ok(gs.includes("var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];"));
 
 function memoryStorage(initial) {
   const data = Object.assign({}, initial);
