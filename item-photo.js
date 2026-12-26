@@ -42,10 +42,10 @@ const $ = id => document.getElementById(id);
       '<button class="btn go" id="nextBtn" type="button" onclick="start()">Next →</button>' +
     '</section>' +
     '<section id="p2" class="page">' +
+      '<button type="button" class="btn reset back-btn" id="backBtn" onclick="goBack()">← Back</button>' +
       '<div class="brand"><span class="badge" id="capBadge">Store</span><span class="brandname" id="capBrand">Item Photo</span></div>' +
       '<div class="card session-card">' +
         '<div><b id="sessionStore"></b><div id="sessionMeta"></div></div>' +
-        '<button type="button" class="btn reset change-btn" id="changeBtn" onclick="changeSetup()">Change</button>' +
       '</div>' +
       '<p class="qty-note">Take a photo of the item. You can add up to 6 photos.</p>' +
       '<input id="photoInput" type="file" accept="image/*" capture="environment">' +
@@ -198,11 +198,54 @@ function start() {
   if (!photoState.countedBy) { $('p1st').textContent = 'Enter the name of the person counting'; $('countedBy').focus(); return; }
   $('p1st').textContent = '';
   renderSession();
-  showPage('p2');
+  enterCapture();
 }
-function changeSetup() {
+function enterCapture() {
+  showPage('p2');
+  if (!history.state || history.state.itemPhoto !== 'capture') {
+    history.pushState({ itemPhoto: 'capture' }, '');
+  }
+}
+function fillSetup() {
+  if (photoState.store) applyStore(photoState.store);
+  if ($('countedBy')) $('countedBy').value = photoState.countedBy || countedByName();
+  applyLocation(photoState.location || locationName());
+  if ($('p1st')) $('p1st').textContent = '';
+}
+function unsavedPhotos() {
+  return photoState.photos.length > 0;
+}
+function confirmDiscardPhotos() {
+  if (!unsavedPhotos()) return true;
+  return window.confirm('Discard unsaved photos?');
+}
+function discardCaptureDraft() {
+  clearPhotos();
+  clearPending();
+  if ($('st')) $('st').textContent = '';
+  if ($('photoInput')) $('photoInput').value = '';
+}
+function showSetup() {
+  fillSetup();
   showPage('p1');
-  $('p1st').textContent = '';
+}
+function goBack() {
+  if ($('p2') && $('p2').classList.contains('on') && history.state && history.state.itemPhoto === 'capture') {
+    history.back();
+    return;
+  }
+  if (!confirmDiscardPhotos()) return;
+  if (unsavedPhotos()) discardCaptureDraft();
+  showSetup();
+}
+function onHistoryBack() {
+  if (!$('p2') || !$('p2').classList.contains('on')) return;
+  if (!confirmDiscardPhotos()) {
+    history.pushState({ itemPhoto: 'capture' }, '');
+    return;
+  }
+  if (unsavedPhotos()) discardCaptureDraft();
+  showSetup();
 }
 function takePhoto() {
   if (photoState.photos.length >= MAX_PHOTOS) {
@@ -398,13 +441,13 @@ function restorePending() {
   photoState.photos = pending.photos.slice(0, MAX_PHOTOS);
   renderThumbs();
   renderSession();
-  showPage('p2');
+  enterCapture();
   $('st').textContent = 'Save did not finish. Tap Save to try again.';
   return true;
 }
 function save() {
   if (photoState.saving) return;
-  if (!photoState.store || !photoState.countedBy) { changeSetup(); start(); return; }
+  if (!photoState.store || !photoState.countedBy) { showSetup(); start(); return; }
   if (!photoState.photos.length) { $('st').textContent = 'Take a photo of the item.'; return; }
   var name = String($('itemName').value || '').trim();
   if (!name) { $('st').textContent = 'Type the item name.'; $('itemName').focus(); return; }
@@ -493,5 +536,6 @@ function save() {
     onFile($('photoInput').files && $('photoInput').files[0]);
   });
   $('qty').addEventListener('change', function () { $('qty').value = String(qtyValue($('qty').value)); });
+  window.addEventListener('popstate', onHistoryBack);
   if (!restorePending()) showPage('p1');
 })();

@@ -50,8 +50,8 @@ input:focus{box-shadow:0 0 0 3px #fde047}
 .store-pick,.loc-pick{margin-top:0;width:auto;flex:1 1 140px;padding:14px 12px;font-size:16px}
 .store-pick.on,.loc-pick.on{background:#fff;color:#6d28d9;border-color:#fff}
 body[data-label="Outrun"] .store-pick.on{background:#111827;color:#fbbf24;border-color:#111827}
-.session-card{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}
-.session-card .change-btn{width:auto;margin-top:0;padding:12px 14px;font-size:16px}
+.back-btn{margin:0 0 12px;min-height:56px;font-size:20px}
+.session-card{margin-bottom:12px}
 #photoInput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .photo-btn{margin-top:4px}
 .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}

@@ -10,7 +10,7 @@ Open `index.html` (Thomasville Chevron) or `outrun.html` (Thomasville Outrun) in
 
 https://aqua2lab.github.io/barcode-scanner/item-photo.html
 
-The page uses the same look and first-screen-then-Next flow as the counting pages. Page 1 asks for the store, Counted by, and an optional location. Page 2 asks for photos of the item, the item name, and the quantity. There is no barcode scan on this page. A worker can add up to 6 photos. Each photo is shrunk on the phone and saved in a Google Drive folder named `Item Photos`. One row goes on an `Item Photos` tab in the same **Barcode Scanner Inventory** spreadsheet, with every photo link in the Photo Link cell. Scanner counts stay on the first tab.
+The page uses the same look and first-screen-then-Next flow as the counting pages. Page 1 asks for the store, Counted by, and an optional location. Page 2 asks for photos of the item, the item name, and the quantity. A large Back button, and the phone back gesture, return to page 1 with those values filled in. If photos have not been saved, the page asks before discarding them. There is no barcode scan on this page. A worker can add up to 6 photos. Each photo is shrunk on the phone and saved in a Google Drive folder named `Item Photos`. One row goes on an `Item Photos` tab in the same **Barcode Scanner Inventory** spreadsheet, with every photo link in the Photo Link cell. Scanner counts stay on the first tab.
 
 The Chevron, Outrun, and Hot Spot counting pages link here. The photo page uses the same Apps Script web app URL as the Chevron and Outrun counters.
 
