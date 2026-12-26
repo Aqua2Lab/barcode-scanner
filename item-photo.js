@@ -101,6 +101,24 @@ function storeFromQuery(search) {
 function pickStore(search, saved) {
   return storeFromQuery(search) || normalizeStore(saved) || '';
 }
+function queryValue(search, key) {
+  var query = String(search == null ? '' : search);
+  if (query.charAt(0) === '?') query = query.slice(1);
+  var parts = query.split('&');
+  for (var i = 0; i < parts.length; i++) {
+    var pair = parts[i].split('=');
+    if (decodeURIComponent(pair[0] || '') === key) {
+      return decodeURIComponent((pair[1] || '').replace(/\+/g, ' ')).trim();
+    }
+  }
+  return '';
+}
+function counterFromQuery(search) {
+  return queryValue(search, 'counter').slice(0, 80);
+}
+function pickCountedBy(search, saved) {
+  return counterFromQuery(search) || String(saved == null ? '' : saved).trim();
+}
 function storeShort(store) {
   return store === 'Thomasville Outrun' ? 'Outrun' : (store === 'Thomasville Chevron' ? 'Chevron' : 'Store');
 }
@@ -619,7 +637,9 @@ function save() {
   try { savedLocation = localStorage.getItem(LOCATION_KEY) || ''; } catch (err) {}
   try { savedName = localStorage.getItem(COUNTED_BY_KEY) || localStorage.getItem(SCANNER_NAME_KEY) || ''; } catch (err) {}
   applyStore(pickStore(location.search, savedStore));
-  if (savedName) $('countedBy').value = savedName;
+  var countedBy = pickCountedBy(location.search, savedName);
+  if (countedBy) $('countedBy').value = countedBy;
+  if (counterFromQuery(location.search)) rememberCountedBy();
   applyLocation(savedLocation);
   renderThumbs();
   renderToday();
@@ -644,4 +664,11 @@ function save() {
   setInterval(function () { syncQueue(); }, SYNC_EVERY_MS);
   refreshSyncBadge().then(function () { return syncQueue(); });
   if (!restorePending()) showPage('p1');
+  var queryCounter = counterFromQuery(location.search);
+  if (queryCounter && $('countedBy')) {
+    $('countedBy').value = queryCounter;
+    rememberCountedBy();
+    photoState.countedBy = queryCounter;
+    if ($('p2') && $('p2').classList.contains('on')) renderSession();
+  }
 })();
