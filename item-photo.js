@@ -1,119 +1,135 @@
-// Item photo page for Thomasville Chevron and Thomasville Outrun.
-// Posts to the same Apps Script web app as the inventory scanner (SHEET_URL in app.js).
-var ITEM_PHOTO_SHEET_URL = 'https://script.google.com/macros/s/AKfycbzBJ1M9Cu3l9e_PhcxyTLBwOdkX5-cwsnXQ-Z8P-ZX9c_gDtYJ0LoM-pIS6VtvDzL0/exec';
-var ITEM_PHOTO_STORE_KEY = 'itemPhotoStore';
-var ITEM_PHOTO_CASHIER_KEY = 'barcodeScannerCashier';
-var ITEM_PHOTO_TODAY_KEY = 'itemPhotoToday';
-var ITEM_PHOTO_PENDING_KEY = 'itemPhotoPending';
-var ITEM_PHOTO_MAX_SIDE = 1280;
-var ITEM_PHOTO_JPEG_QUALITY = 0.7;
+// Item photo UI. Same first-screen-then-Next flow as the counting pages.
+// Page 2 takes photos of the item. There is no barcode scan on this page.
+// Saves to the same Apps Script web app and Barcode Scanner Inventory sheet.
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzBJ1M9Cu3l9e_PhcxyTLBwOdkX5-cwsnXQ-Z8P-ZX9c_gDtYJ0LoM-pIS6VtvDzL0/exec';
+const STORE_KEY = 'itemPhotoStore';
+const COUNTED_BY_KEY = 'itemPhotoCountedBy';
+const SCANNER_NAME_KEY = 'barcodeScannerCashier';
+const LOCATION_KEY = 'itemPhotoLocation';
+const TODAY_KEY = 'itemPhotoToday';
+const PENDING_KEY = 'itemPhotoPending';
+const MAX_SIDE = 1280;
+const JPEG_QUALITY = 0.7;
+const MAX_PHOTOS = 6;
+const $ = id => document.getElementById(id);
 
-var itemPhotoState = {
-  store: 'Chevron',
-  photoData: '',
-  previewUrl: '',
-  pendingId: '',
-  saving: false,
-  connected: false
-};
+(function () {
+  if (!document.body || !document.body.insertAdjacentHTML) return;
+  document.title = 'Item Photo';
+  document.body.insertAdjacentHTML('afterbegin',
+    '<section id="p1" class="page on">' +
+      '<div class="brand"><span class="badge" id="storeBadge">Store</span><span class="brandname" id="storeBrand">Item Photo</span></div>' +
+      '<div class="logo">📷</div>' +
+      '<h1>Item Photo</h1>' +
+      '<p>Pick the store, enter who is counting, then tap Next.</p>' +
+      '<label>Store</label>' +
+      '<div class="store-picks" role="group" aria-label="Store">' +
+        '<button type="button" class="btn reset store-pick" id="storeChevron" data-store="Thomasville Chevron">Thomasville Chevron</button>' +
+        '<button type="button" class="btn reset store-pick" id="storeOutrun" data-store="Thomasville Outrun">Thomasville Outrun</button>' +
+      '</div>' +
+      '<label for="countedBy">Counted by</label>' +
+      '<input id="countedBy" type="text" autocomplete="name" maxlength="80" placeholder="Name of person counting">' +
+      '<label for="location">Location (optional)</label>' +
+      '<div class="loc-picks" role="group" aria-label="Location">' +
+        '<button type="button" class="btn reset loc-pick" data-location="Back room">Back room</button>' +
+        '<button type="button" class="btn reset loc-pick" data-location="Cooler">Cooler</button>' +
+        '<button type="button" class="btn reset loc-pick" data-location="Shelf/Aisle">Shelf/Aisle</button>' +
+        '<button type="button" class="btn reset loc-pick" data-location="Counter">Counter</button>' +
+      '</div>' +
+      '<input id="location" type="text" autocomplete="off" maxlength="80" placeholder="Or type a location">' +
+      '<div id="p1st"></div>' +
+      '<p style="text-align:center;margin-top:18px">👉 Click <strong>Next</strong> to photograph items</p>' +
+      '<button class="btn go" id="nextBtn" type="button" onclick="start()">Next →</button>' +
+    '</section>' +
+    '<section id="p2" class="page">' +
+      '<div class="brand"><span class="badge" id="capBadge">Store</span><span class="brandname" id="capBrand">Item Photo</span></div>' +
+      '<div class="card session-card">' +
+        '<div><b id="sessionStore"></b><div id="sessionMeta"></div></div>' +
+        '<button type="button" class="btn reset change-btn" id="changeBtn" onclick="changeSetup()">Change</button>' +
+      '</div>' +
+      '<p class="qty-note">Take a photo of the item. You can add up to 6 photos.</p>' +
+      '<input id="photoInput" type="file" accept="image/*" capture="environment">' +
+      '<button class="btn go photo-btn" id="takePhoto" type="button" onclick="takePhoto()">Take Photo</button>' +
+      '<div id="thumbs" class="thumbs"></div>' +
+      '<button class="btn reset" id="addPhoto" type="button" onclick="takePhoto()" hidden>Add another photo</button>' +
+      '<div class="card" style="margin-top:10px">' +
+        '<label for="itemName">Item Name</label>' +
+        '<input id="itemName" placeholder="e.g. Coke 20 oz" autocomplete="off">' +
+        '<label for="qty">Qty</label>' +
+        '<div class="qty-step">' +
+          '<button type="button" class="btn reset step" id="qtyMinus" aria-label="Decrease quantity" onclick="bumpQty(-1)">−</button>' +
+          '<input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1">' +
+          '<button type="button" class="btn reset step" id="qtyPlus" aria-label="Increase quantity" onclick="bumpQty(1)">+</button>' +
+        '</div>' +
+        '<button class="btn save" id="saveBtn" type="button" onclick="save()">Save ✓</button>' +
+        '<div id="st"></div>' +
+      '</div>' +
+      '<div class="card today-card">' +
+        '<b>Today on this phone</b>' +
+        '<ul id="todayList"></ul>' +
+        '<p id="todayEmpty">No items saved from this phone yet today.</p>' +
+      '</div>' +
+    '</section>'
+  );
+})();
 
-function itemPhoto$(id) {
-  return document.getElementById(id);
-}
+var photoState = { store: '', location: '', countedBy: '', photos: [], pendingId: '', saving: false };
 
-function itemPhotoNormalizeStore(value) {
+function normalizeStore(value) {
   var text = String(value == null ? '' : value).trim().toLowerCase();
-  if (text === 'outrun' || text === 'thomasville outrun') return 'Outrun';
-  if (text === 'chevron' || text === 'thomasville chevron') return 'Chevron';
+  if (text === 'outrun' || text === 'thomasville outrun') return 'Thomasville Outrun';
+  if (text === 'chevron' || text === 'thomasville chevron') return 'Thomasville Chevron';
   return '';
 }
-
-function itemPhotoStoreFromQuery(search) {
+function storeFromQuery(search) {
   var query = String(search == null ? '' : search);
   if (query.charAt(0) === '?') query = query.slice(1);
   var parts = query.split('&');
   for (var i = 0; i < parts.length; i++) {
     var pair = parts[i].split('=');
     if (decodeURIComponent(pair[0] || '') === 'store') {
-      return itemPhotoNormalizeStore(decodeURIComponent((pair[1] || '').replace(/\+/g, ' ')));
+      return normalizeStore(decodeURIComponent((pair[1] || '').replace(/\+/g, ' ')));
     }
   }
   return '';
 }
-
-function itemPhotoPickStore(search, saved) {
-  return itemPhotoStoreFromQuery(search) || itemPhotoNormalizeStore(saved) || 'Chevron';
+function pickStore(search, saved) {
+  return storeFromQuery(search) || normalizeStore(saved) || '';
 }
-
-function itemPhotoStoreName(store) {
-  return store === 'Outrun' ? 'Thomasville Outrun' : 'Thomasville Chevron';
+function storeShort(store) {
+  return store === 'Thomasville Outrun' ? 'Outrun' : (store === 'Thomasville Chevron' ? 'Chevron' : 'Store');
 }
-
-function itemPhotoScannerHref(store) {
-  return store === 'Outrun' ? 'outrun.html' : 'index.html';
-}
-
-function itemPhotoNewId() {
+function newId() {
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '');
   var text = '';
   for (var i = 0; i < 32; i++) text += Math.floor(Math.random() * 16).toString(16);
   return text;
 }
-
-function itemPhotoChicagoDay(date) {
+function chicagoDay(date) {
   try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Chicago',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).format(date || new Date());
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date || new Date());
   } catch (err) {
     var d = date || new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 }
-
-function itemPhotoChicagoTime(date) {
+function chicagoTime(date) {
   try {
-    return new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Chicago',
-      hour: 'numeric',
-      minute: '2-digit'
-    }).format(date || new Date());
+    return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }).format(date || new Date());
   } catch (err) {
     return (date || new Date()).toLocaleTimeString();
   }
 }
-
-function itemPhotoReadJson(key, fallback) {
+function readJson(key, fallback) {
   try {
     var raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw);
-  } catch (err) {
-    return fallback;
-  }
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (err) { return fallback; }
 }
-
-function itemPhotoWriteJson(key, value) {
+function writeJson(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) {}
 }
-
-function itemPhotoTodayEntries() {
-  var day = itemPhotoChicagoDay();
-  var rows = itemPhotoReadJson(ITEM_PHOTO_TODAY_KEY, []);
-  if (!Array.isArray(rows)) return [];
-  return rows.filter(function (row) { return row && row.day === day; });
-}
-
-function itemPhotoRememberToday(entry) {
-  var rows = itemPhotoTodayEntries();
-  rows.unshift(entry);
-  itemPhotoWriteJson(ITEM_PHOTO_TODAY_KEY, rows.slice(0, 40));
-}
-
-function itemPhotoQtyValue(raw) {
+function qtyValue(raw) {
   var n = Number(raw);
   if (!isFinite(n)) return 1;
   n = Math.floor(n);
@@ -121,124 +137,179 @@ function itemPhotoQtyValue(raw) {
   if (n > 99999) return 99999;
   return n;
 }
-
-function itemPhotoSetStatus(text, kind) {
-  var el = itemPhoto$('status');
-  if (!el) return;
-  el.textContent = text || '';
-  el.className = kind || '';
+function countedByName() {
+  var el = $('countedBy');
+  return el && el.value ? String(el.value).trim() : '';
 }
-
-function itemPhotoApplyStore(store) {
-  itemPhotoState.store = store;
-  document.body.setAttribute('data-store', store);
-  document.title = itemPhotoStoreName(store) + ' Item Photo';
-  var name = itemPhoto$('storeName');
-  if (name) name.textContent = itemPhotoStoreName(store);
-  var buttons = document.querySelectorAll('.store');
-  for (var i = 0; i < buttons.length; i++) {
-    buttons[i].setAttribute('aria-pressed', buttons[i].getAttribute('data-store') === store ? 'true' : 'false');
+function locationName() {
+  var el = $('location');
+  return el && el.value ? String(el.value).trim() : '';
+}
+function rememberCountedBy() {
+  try { localStorage.setItem(COUNTED_BY_KEY, countedByName()); } catch (err) {}
+}
+function rememberLocation() {
+  try { localStorage.setItem(LOCATION_KEY, locationName()); } catch (err) {}
+}
+function applyStore(store) {
+  photoState.store = normalizeStore(store);
+  if (document.body) document.body.setAttribute('data-label', storeShort(photoState.store));
+  var shortName = storeShort(photoState.store);
+  var full = photoState.store || 'Item Photo';
+  if ($('storeBadge')) $('storeBadge').textContent = shortName;
+  if ($('storeBrand')) $('storeBrand').textContent = full;
+  if ($('capBadge')) $('capBadge').textContent = shortName;
+  if ($('capBrand')) $('capBrand').textContent = full;
+  document.querySelectorAll('.store-pick').forEach(function (btn) {
+    btn.classList.toggle('on', btn.getAttribute('data-store') === photoState.store);
+  });
+  if (photoState.store) {
+    try { localStorage.setItem(STORE_KEY, photoState.store); } catch (err) {}
   }
-  var back = itemPhoto$('backLink');
-  if (back) back.href = itemPhotoScannerHref(store);
-  try { localStorage.setItem(ITEM_PHOTO_STORE_KEY, store); } catch (err) {}
 }
-
-function itemPhotoLoadCashier() {
-  var el = itemPhoto$('cashier');
-  if (!el) return;
-  try {
-    var saved = localStorage.getItem(ITEM_PHOTO_CASHIER_KEY);
-    if (saved) el.value = saved;
-  } catch (err) {}
+function applyLocation(value) {
+  var text = String(value == null ? '' : value).trim();
+  photoState.location = text;
+  if ($('location') && $('location').value !== text) $('location').value = text;
+  document.querySelectorAll('.loc-pick').forEach(function (btn) {
+    btn.classList.toggle('on', btn.getAttribute('data-location') === text);
+  });
+  rememberLocation();
 }
-
-function itemPhotoRememberCashier() {
-  var el = itemPhoto$('cashier');
-  if (!el) return;
-  try { localStorage.setItem(ITEM_PHOTO_CASHIER_KEY, String(el.value || '').trim()); } catch (err) {}
-}
-
-function itemPhotoClearPreview() {
-  if (itemPhotoState.previewUrl) {
-    try { URL.revokeObjectURL(itemPhotoState.previewUrl); } catch (err) {}
+function renderSession() {
+  if ($('sessionStore')) $('sessionStore').textContent = photoState.store;
+  if ($('sessionMeta')) {
+    var bits = [];
+    if (photoState.location) bits.push(photoState.location);
+    bits.push('Counted by ' + photoState.countedBy);
+    $('sessionMeta').textContent = bits.join(' · ');
   }
-  itemPhotoState.previewUrl = '';
-  itemPhotoState.photoData = '';
-  var box = itemPhoto$('previewBox');
-  var img = itemPhoto$('preview');
-  if (img) img.removeAttribute('src');
-  if (box) box.hidden = true;
-  var take = itemPhoto$('takePhoto');
-  if (take) take.hidden = false;
 }
-
-function itemPhotoShowPreview(dataUrl) {
-  var box = itemPhoto$('previewBox');
-  var img = itemPhoto$('preview');
-  var take = itemPhoto$('takePhoto');
-  if (img) img.src = dataUrl;
-  if (box) box.hidden = false;
-  if (take) take.hidden = true;
+function showPage(which) {
+  if ($('p1')) $('p1').classList.toggle('on', which === 'p1');
+  if ($('p2')) $('p2').classList.toggle('on', which === 'p2');
 }
-
-function itemPhotoCompressFile(file) {
+function start() {
+  applyLocation(locationName());
+  rememberCountedBy();
+  photoState.countedBy = countedByName();
+  photoState.location = locationName();
+  if (!photoState.store) { $('p1st').textContent = 'Pick a store first'; return; }
+  if (!photoState.countedBy) { $('p1st').textContent = 'Enter the name of the person counting'; $('countedBy').focus(); return; }
+  $('p1st').textContent = '';
+  renderSession();
+  showPage('p2');
+}
+function changeSetup() {
+  showPage('p1');
+  $('p1st').textContent = '';
+}
+function takePhoto() {
+  if (photoState.photos.length >= MAX_PHOTOS) {
+    $('st').textContent = 'You can add up to 6 photos.';
+    return;
+  }
+  $('photoInput').click();
+}
+function bumpQty(delta) { $('qty').value = String(qtyValue(Number($('qty').value) + delta)); }
+function renderThumbs() {
+  var box = $('thumbs');
+  if (!box) return;
+  box.innerHTML = '';
+  photoState.photos.forEach(function (photo, index) {
+    var wrap = document.createElement('div');
+    wrap.className = 'thumb';
+    var img = document.createElement('img');
+    img.src = photo.dataUrl;
+    img.alt = 'Photo ' + (index + 1);
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'thumb-x';
+    remove.setAttribute('aria-label', 'Remove photo ' + (index + 1));
+    remove.textContent = '×';
+    remove.addEventListener('click', function () { removePhoto(index); });
+    wrap.appendChild(img);
+    wrap.appendChild(remove);
+    box.appendChild(wrap);
+  });
+  var take = $('takePhoto');
+  var add = $('addPhoto');
+  if (take) take.hidden = photoState.photos.length > 0;
+  if (add) add.hidden = photoState.photos.length === 0 || photoState.photos.length >= MAX_PHOTOS;
+}
+function removePhoto(index) {
+  photoState.photos.splice(index, 1);
+  photoState.pendingId = '';
+  renderThumbs();
+}
+function clearPhotos() {
+  photoState.photos = [];
+  renderThumbs();
+}
+function compressFile(file) {
   return new Promise(function (resolve, reject) {
-    if (!file || (file.type && !/^image\//.test(file.type))) {
-      reject(new Error('image'));
-      return;
-    }
+    if (!file || (file.type && !/^image\//.test(file.type))) { reject(new Error('image')); return; }
     var url = URL.createObjectURL(file);
     var image = new Image();
     image.onload = function () {
       URL.revokeObjectURL(url);
-      var scale = Math.min(1, ITEM_PHOTO_MAX_SIDE / Math.max(image.width, image.height, 1));
+      var scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height, 1));
       var canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
       canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      var dataUrl = canvas.toDataURL('image/jpeg', ITEM_PHOTO_JPEG_QUALITY);
-      resolve({
-        dataUrl: dataUrl,
-        data: dataUrl.split(',')[1] || '',
-        width: canvas.width,
-        height: canvas.height
-      });
+      var dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+      resolve({ dataUrl: dataUrl, data: dataUrl.split(',')[1] || '', width: canvas.width, height: canvas.height });
     };
-    image.onerror = function () {
-      URL.revokeObjectURL(url);
-      reject(new Error('image'));
-    };
+    image.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
     image.src = url;
   });
 }
-
-function itemPhotoRenderToday() {
-  var list = itemPhoto$('todayList');
-  var empty = itemPhoto$('todayEmpty');
+function onFile(file) {
+  if (!file) return;
+  if (photoState.photos.length >= MAX_PHOTOS) {
+    $('st').textContent = 'You can add up to 6 photos.';
+    return;
+  }
+  $('st').textContent = 'Preparing photo…';
+  compressFile(file).then(function (photo) {
+    photoState.photos.push(photo);
+    photoState.pendingId = '';
+    renderThumbs();
+    $('st').textContent = '';
+    $('photoInput').value = '';
+  }).catch(function () {
+    $('st').textContent = 'Could not read that photo. Take it again.';
+  });
+}
+function todayEntries() {
+  var day = chicagoDay();
+  var rows = readJson(TODAY_KEY, []);
+  if (!Array.isArray(rows)) return [];
+  return rows.filter(function (row) { return row && row.day === day; });
+}
+function rememberToday(entry) {
+  var rows = todayEntries();
+  rows.unshift(entry);
+  writeJson(TODAY_KEY, rows.slice(0, 40));
+}
+function renderToday() {
+  var list = $('todayList');
+  var empty = $('todayEmpty');
   if (!list || !empty) return;
-  var rows = itemPhotoTodayEntries();
+  var rows = todayEntries();
   list.innerHTML = '';
   empty.hidden = rows.length > 0;
   rows.forEach(function (row) {
     var li = document.createElement('li');
-    var left = document.createElement('div');
-    var title = document.createElement('div');
-    title.textContent = row.name;
-    var meta = document.createElement('div');
-    meta.className = 'meta';
-    meta.textContent = row.time + ' · ' + row.store + (row.cashier ? ' · ' + row.cashier : '');
-    left.appendChild(title);
-    left.appendChild(meta);
-    var qty = document.createElement('strong');
-    qty.textContent = '×' + row.qty;
-    li.appendChild(left);
-    li.appendChild(qty);
+    var bits = [row.time, row.store];
+    if (row.location) bits.push(row.location);
+    if (row.countedBy) bits.push(row.countedBy);
+    li.textContent = row.name + ' ×' + row.qty + ' · ' + bits.join(' · ');
     list.appendChild(li);
   });
 }
-
-function itemPhotoJsonp(url) {
+function jsonp(url) {
   return new Promise(function (resolve, reject) {
     var cb = 'itemPhotoCb' + Date.now() + Math.floor(Math.random() * 1000);
     var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 12000);
@@ -254,24 +325,17 @@ function itemPhotoJsonp(url) {
     document.head.appendChild(script);
   });
 }
-
-function itemPhotoPing() {
-  return itemPhotoJsonp(ITEM_PHOTO_SHEET_URL + '?action=ping').then(function (data) {
-    itemPhotoState.connected = !!(data && data.ok && data.itemPhoto);
-    return itemPhotoState.connected;
-  }).catch(function () {
-    itemPhotoState.connected = false;
-    return false;
-  });
+function ping() {
+  return jsonp(SHEET_URL + '?action=ping').then(function (data) {
+    return !!(data && data.ok && data.itemPhoto);
+  }).catch(function () { return false; });
 }
-
-function itemPhotoLookup(id) {
-  return itemPhotoJsonp(ITEM_PHOTO_SHEET_URL + '?action=lookup&id=' + encodeURIComponent(id));
+function lookup(id) {
+  return jsonp(SHEET_URL + '?action=lookup&id=' + encodeURIComponent(id));
 }
-
-function itemPhotoPost(payload) {
+function postSave(payload) {
   var body = JSON.stringify(payload);
-  return fetch(ITEM_PHOTO_SHEET_URL, {
+  return fetch(SHEET_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: body
@@ -280,192 +344,154 @@ function itemPhotoPost(payload) {
       try { return JSON.parse(text); } catch (err) { return { ok: false, opaque: true }; }
     });
   }).catch(function () {
-    return fetch(ITEM_PHOTO_SHEET_URL, {
+    return fetch(SHEET_URL, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain' },
       body: body
-    }).then(function () {
-      return { ok: false, opaque: true };
-    });
+    }).then(function () { return { ok: false, opaque: true }; });
   });
 }
-
-function itemPhotoConfirmSaved(id, postResult) {
+function confirmSaved(id, postResult) {
   if (postResult && postResult.ok && postResult.id === id) return Promise.resolve(postResult);
-  return itemPhotoLookup(id).then(function (data) {
+  return lookup(id).then(function (data) {
     if (data && data.ok && data.found) return { ok: true, id: id, photoUrl: data.photoUrl };
     return { ok: false };
-  }).catch(function () {
-    return { ok: false };
-  });
+  }).catch(function () { return { ok: false }; });
 }
-
-function itemPhotoPendingPayload() {
-  return {
-    store: itemPhotoState.store,
-    cashier: String(itemPhoto$('cashier').value || '').trim(),
-    name: String(itemPhoto$('itemName').value || '').trim(),
-    qty: itemPhotoQtyValue(itemPhoto$('qty').value),
-    photo: itemPhotoState.photoData,
-    preview: itemPhoto$('preview') ? itemPhoto$('preview').src : ''
-  };
+function resetCapture() {
+  clearPhotos();
+  $('itemName').value = '';
+  $('qty').value = '1';
+  $('photoInput').value = '';
 }
-
-function itemPhotoSavePending(id, payload) {
-  itemPhotoWriteJson(ITEM_PHOTO_PENDING_KEY, {
+function photoPayload() {
+  return photoState.photos.map(function (photo) { return photo.data; });
+}
+function savePending(id, payload) {
+  writeJson(PENDING_KEY, {
     id: id,
     store: payload.store,
-    cashier: payload.cashier,
+    location: payload.location,
+    countedBy: payload.countedBy,
     name: payload.name,
     qty: payload.qty,
-    photo: payload.photo,
-    preview: payload.preview
+    photos: photoState.photos
   });
 }
-
-function itemPhotoClearPending() {
-  itemPhotoState.pendingId = '';
-  try { localStorage.removeItem(ITEM_PHOTO_PENDING_KEY); } catch (err) {}
+function clearPending() {
+  photoState.pendingId = '';
+  try { localStorage.removeItem(PENDING_KEY); } catch (err) {}
 }
-
-function itemPhotoRestorePending() {
-  var pending = itemPhotoReadJson(ITEM_PHOTO_PENDING_KEY, null);
-  if (!pending || !pending.id || !pending.photo) return;
-  itemPhotoState.pendingId = pending.id;
-  if (pending.store) itemPhotoApplyStore(itemPhotoNormalizeStore(pending.store) || itemPhotoState.store);
-  if (pending.cashier && itemPhoto$('cashier') && !itemPhoto$('cashier').value) itemPhoto$('cashier').value = pending.cashier;
-  if (itemPhoto$('itemName')) itemPhoto$('itemName').value = pending.name || '';
-  if (itemPhoto$('qty')) itemPhoto$('qty').value = String(itemPhotoQtyValue(pending.qty));
-  itemPhotoState.photoData = pending.photo;
-  itemPhotoShowPreview(pending.preview || ('data:image/jpeg;base64,' + pending.photo));
-  itemPhotoSetStatus('Save did not finish. Tap Save to try again.', 'err');
+function restorePending() {
+  var pending = readJson(PENDING_KEY, null);
+  if (!pending || !pending.id || !pending.photos || !pending.photos.length) return false;
+  photoState.pendingId = pending.id;
+  if (pending.store) applyStore(pending.store);
+  applyLocation(pending.location || '');
+  if (pending.countedBy) $('countedBy').value = pending.countedBy;
+  rememberCountedBy();
+  photoState.countedBy = countedByName();
+  photoState.location = locationName();
+  $('itemName').value = pending.name || '';
+  $('qty').value = String(qtyValue(pending.qty));
+  photoState.photos = pending.photos.slice(0, MAX_PHOTOS);
+  renderThumbs();
+  renderSession();
+  showPage('p2');
+  $('st').textContent = 'Save did not finish. Tap Save to try again.';
+  return true;
 }
-
-function itemPhotoResetForm() {
-  itemPhotoClearPreview();
-  if (itemPhoto$('itemName')) itemPhoto$('itemName').value = '';
-  if (itemPhoto$('qty')) itemPhoto$('qty').value = '1';
-  var input = itemPhoto$('photoInput');
-  if (input) input.value = '';
-}
-
-function itemPhotoValidate() {
-  var cashier = String(itemPhoto$('cashier').value || '').trim();
-  var name = String(itemPhoto$('itemName').value || '').trim();
-  var qtyRaw = String(itemPhoto$('qty').value || '').trim();
-  if (!cashier) return 'Enter your cashier name.';
-  if (!itemPhotoState.photoData) return 'Take a photo of the item.';
-  if (!name) return 'Type the item name.';
-  if (!qtyRaw || itemPhotoQtyValue(qtyRaw) < 1) return 'Enter a quantity.';
-  return '';
-}
-
-function itemPhotoSave() {
-  if (itemPhotoState.saving) return;
-  itemPhotoRememberCashier();
-  var problem = itemPhotoValidate();
-  if (problem) {
-    itemPhotoSetStatus(problem, 'err');
-    return;
-  }
-  var payload = itemPhotoPendingPayload();
-  var id = itemPhotoState.pendingId || itemPhotoNewId();
-  itemPhotoState.pendingId = id;
-  itemPhotoSavePending(id, payload);
-  itemPhotoState.saving = true;
-  var btn = itemPhoto$('saveBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
-  itemPhotoSetStatus('Saving…', '');
-
-  itemPhotoPing().then(function (connected) {
-    if (!connected) {
-      throw new Error('not connected');
-    }
-    return itemPhotoPost({
+function save() {
+  if (photoState.saving) return;
+  if (!photoState.store || !photoState.countedBy) { changeSetup(); start(); return; }
+  if (!photoState.photos.length) { $('st').textContent = 'Take a photo of the item.'; return; }
+  var name = String($('itemName').value || '').trim();
+  if (!name) { $('st').textContent = 'Type the item name.'; $('itemName').focus(); return; }
+  var qtyRaw = String($('qty').value || '').trim();
+  if (!qtyRaw) { $('st').textContent = 'Enter a quantity.'; $('qty').focus(); return; }
+  var payload = {
+    store: photoState.store,
+    location: photoState.location,
+    countedBy: photoState.countedBy,
+    name: name,
+    qty: qtyValue(qtyRaw),
+    photos: photoPayload()
+  };
+  var id = photoState.pendingId || newId();
+  photoState.pendingId = id;
+  savePending(id, payload);
+  photoState.saving = true;
+  $('saveBtn').disabled = true;
+  $('st').textContent = 'Saving…';
+  ping().then(function (connected) {
+    if (!connected) throw new Error('not connected');
+    return postSave({
       kind: 'itemPhoto',
       id: id,
       store: payload.store,
-      cashier: payload.cashier,
+      location: payload.location,
+      countedBy: payload.countedBy,
       name: payload.name,
       qty: payload.qty,
-      photo: payload.photo
+      photos: payload.photos
     });
   }).then(function (postResult) {
-    return itemPhotoConfirmSaved(id, postResult);
+    return confirmSaved(id, postResult);
   }).then(function (result) {
     if (!result || !result.ok) throw new Error('save failed');
-    itemPhotoRememberToday({
-      day: itemPhotoChicagoDay(),
-      time: itemPhotoChicagoTime(),
+    rememberToday({
+      day: chicagoDay(),
+      time: chicagoTime(),
       store: payload.store,
-      cashier: payload.cashier,
+      location: payload.location,
+      countedBy: payload.countedBy,
       name: payload.name,
       qty: payload.qty
     });
-    itemPhotoClearPending();
-    itemPhotoResetForm();
-    itemPhotoRenderToday();
-    itemPhotoSetStatus('Saved ' + payload.name + ' ×' + payload.qty + '.', 'ok');
+    clearPending();
+    resetCapture();
+    renderToday();
+    showPage('p2');
+    $('st').textContent = '✅ Saved ' + payload.name + ' ×' + payload.qty;
   }).catch(function (err) {
-    var message = err && err.message === 'not connected'
+    $('st').textContent = err && err.message === 'not connected'
       ? 'Could not save. Ask the owner to update the inventory Apps Script, then tap Save again.'
-      : 'Could not save. Check the internet and tap Save to try again.';
-    itemPhotoSetStatus(message, 'err');
+      : '❌ Save failed. Check internet and try again.';
   }).then(function () {
-    itemPhotoState.saving = false;
-    if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
+    photoState.saving = false;
+    $('saveBtn').disabled = false;
   });
 }
 
-function itemPhotoOnFile(file) {
-  if (!file) return;
-  itemPhotoSetStatus('Preparing photo…', '');
-  itemPhotoCompressFile(file).then(function (photo) {
-    itemPhotoState.photoData = photo.data;
-    itemPhotoState.pendingId = '';
-    itemPhotoShowPreview(photo.dataUrl);
-    itemPhotoSetStatus('', '');
-  }).catch(function () {
-    itemPhotoSetStatus('Could not read that photo. Take it again.', 'err');
-  });
-}
-
-function itemPhotoBind() {
-  if (!itemPhoto$('saveBtn')) return;
+(function bind() {
+  if (!$('countedBy') || !$('photoInput')) return;
   var savedStore = '';
-  try { savedStore = localStorage.getItem(ITEM_PHOTO_STORE_KEY) || ''; } catch (err) {}
-  itemPhotoApplyStore(itemPhotoPickStore(location.search, savedStore));
-  itemPhotoLoadCashier();
-  itemPhotoRenderToday();
-  itemPhotoRestorePending();
-
-  document.querySelectorAll('.store').forEach(function (btn) {
+  var savedLocation = '';
+  var savedName = '';
+  try { savedStore = localStorage.getItem(STORE_KEY) || ''; } catch (err) {}
+  try { savedLocation = localStorage.getItem(LOCATION_KEY) || ''; } catch (err) {}
+  try { savedName = localStorage.getItem(COUNTED_BY_KEY) || localStorage.getItem(SCANNER_NAME_KEY) || ''; } catch (err) {}
+  applyStore(pickStore(location.search, savedStore));
+  if (savedName) $('countedBy').value = savedName;
+  applyLocation(savedLocation);
+  renderThumbs();
+  renderToday();
+  document.querySelectorAll('.store-pick').forEach(function (btn) {
+    btn.addEventListener('click', function () { applyStore(btn.getAttribute('data-store')); });
+  });
+  document.querySelectorAll('.loc-pick').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      itemPhotoApplyStore(btn.getAttribute('data-store'));
+      var next = btn.getAttribute('data-location');
+      applyLocation(locationName() === next ? '' : next);
     });
   });
-  itemPhoto$('cashier').addEventListener('input', itemPhotoRememberCashier);
-  itemPhoto$('cashier').addEventListener('change', itemPhotoRememberCashier);
-  itemPhoto$('takePhoto').addEventListener('click', function () { itemPhoto$('photoInput').click(); });
-  itemPhoto$('retakePhoto').addEventListener('click', function () { itemPhoto$('photoInput').click(); });
-  itemPhoto$('photoInput').addEventListener('change', function () {
-    itemPhotoOnFile(itemPhoto$('photoInput').files && itemPhoto$('photoInput').files[0]);
+  $('countedBy').addEventListener('input', function () { rememberCountedBy(); if ($('p1st')) $('p1st').textContent = ''; });
+  $('countedBy').addEventListener('change', rememberCountedBy);
+  $('location').addEventListener('input', function () { applyLocation(locationName()); });
+  $('photoInput').addEventListener('change', function () {
+    onFile($('photoInput').files && $('photoInput').files[0]);
   });
-  itemPhoto$('qtyMinus').addEventListener('click', function () {
-    itemPhoto$('qty').value = String(itemPhotoQtyValue(Number(itemPhoto$('qty').value) - 1));
-  });
-  itemPhoto$('qtyPlus').addEventListener('click', function () {
-    itemPhoto$('qty').value = String(itemPhotoQtyValue(Number(itemPhoto$('qty').value) + 1));
-  });
-  itemPhoto$('qty').addEventListener('change', function () {
-    itemPhoto$('qty').value = String(itemPhotoQtyValue(itemPhoto$('qty').value));
-  });
-  itemPhoto$('saveBtn').addEventListener('click', itemPhotoSave);
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', itemPhotoBind);
-} else {
-  itemPhotoBind();
-}
+  $('qty').addEventListener('change', function () { $('qty').value = String(qtyValue($('qty').value)); });
+  if (!restorePending()) showPage('p1');
+})();

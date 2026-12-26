@@ -46,8 +46,8 @@ function doPost(e) {
   return ContentService.createTextOutput('ok');
 }
 
-var ITEM_PHOTO_HEADERS = ['Timestamp', 'Store', 'Cashier', 'Item Name', 'Qty', 'Photo Link', 'Entry ID'];
-var ITEM_PHOTO_STORES = ['Chevron', 'Outrun'];
+var ITEM_PHOTO_HEADERS = ['Timestamp', 'Store', 'Location', 'Counted by', 'Item Name', 'Qty', 'Photo Link', 'Entry ID'];
+var ITEM_PHOTO_STORES = ['Thomasville Chevron', 'Thomasville Outrun'];
 var ITEM_PHOTO_FOLDER = 'Item Photos';
 var ITEM_PHOTO_TAB = 'Item Photos';
 
@@ -60,18 +60,20 @@ function saveItemPhoto_(d) {
   try {
     var existing = findItemPhoto_(value.id);
     if (existing) return { ok: true, id: value.id, photoUrl: existing.photoUrl, duplicate: true };
-    var photoUrl = saveItemPhotoFile_(value);
+    var photoUrl = saveItemPhotoFiles_(value);
     var sheet = itemPhotoSheet_();
     sheet.insertRowBefore(2);
-    sheet.getRange(2, 1, 1, 7).setValues([[
+    sheet.getRange(2, 1, 1, 8).setValues([[
       Utilities.formatDate(new Date(), 'America/Chicago', 'MM/dd/yyyy hh:mm:ss a'),
       value.store,
-      itemPhotoPlain_(value.cashier),
+      itemPhotoPlain_(value.location),
+      itemPhotoPlain_(value.countedBy),
       itemPhotoPlain_(value.name),
       value.qty,
       photoUrl,
       value.id
     ]]);
+    sheet.getRange(2, 7).setWrap(true);
     return { ok: true, id: value.id, photoUrl: photoUrl };
   } catch (err) {
     return { ok: false, error: 'save failed' };
@@ -83,31 +85,55 @@ function saveItemPhoto_(d) {
 function validateItemPhoto_(d) {
   if (!d || d.kind !== 'itemPhoto') return { ok: false, error: 'not item photo' };
   var id = itemPhotoTrim_(d.id);
-  var store = itemPhotoTrim_(d.store);
-  var cashier = itemPhotoTrim_(d.cashier);
+  var store = itemPhotoStore_(d.store);
+  var location = itemPhotoTrim_(d.location);
+  var countedBy = itemPhotoTrim_(d.countedBy);
   var name = itemPhotoTrim_(d.name);
   var qty = Number(d.qty);
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) return { ok: false, error: 'id' };
   if (ITEM_PHOTO_STORES.indexOf(store) < 0) return { ok: false, error: 'store' };
-  if (!cashier || cashier.length > 80) return { ok: false, error: 'cashier' };
+  if (location.length > 80) return { ok: false, error: 'location' };
+  if (!countedBy || countedBy.length > 80) return { ok: false, error: 'counted by' };
   if (!name || name.length > 120) return { ok: false, error: 'name' };
   if (!isFinite(qty) || qty < 1 || Math.floor(qty) !== qty || qty > 99999) return { ok: false, error: 'qty' };
-  var photo = itemPhotoTrim_(d.photo);
-  if (!photo) return { ok: false, error: 'photo' };
-  return { ok: true, value: { id: id, store: store, cashier: cashier, name: name, qty: qty, photo: photo } };
+  var photos = itemPhotoList_(d);
+  if (!photos.length || photos.length > 6) return { ok: false, error: 'photo' };
+  return { ok: true, value: { id: id, store: store, location: location, countedBy: countedBy, name: name, qty: qty, photos: photos } };
 }
 
-function saveItemPhotoFile_(value) {
-  var folder = itemPhotoFolder_();
-  var existing = folder.getFilesByName(value.id + '.jpg');
-  if (existing.hasNext()) return existing.next().getUrl();
-  var bytes = Utilities.base64Decode(value.photo);
-  if (!bytes || bytes.length < 4 || bytes[0] !== -1 || bytes[1] !== -40) {
-    throw new Error('photo');
+function itemPhotoList_(d) {
+  var raw = [];
+  if (d && d.photos && d.photos.length) {
+    for (var i = 0; i < d.photos.length; i++) raw.push(itemPhotoTrim_(d.photos[i]));
+  } else if (d && d.photo) {
+    raw.push(itemPhotoTrim_(d.photo));
   }
-  if (bytes.length > 2500000) throw new Error('photo too large');
-  var blob = Utilities.newBlob(bytes, 'image/jpeg', value.id + '.jpg');
-  return folder.createFile(blob).getUrl();
+  var photos = [];
+  for (var j = 0; j < raw.length; j++) {
+    if (raw[j]) photos.push(raw[j]);
+  }
+  return photos;
+}
+
+function saveItemPhotoFiles_(value) {
+  var folder = itemPhotoFolder_();
+  var links = [];
+  for (var i = 0; i < value.photos.length; i++) {
+    var name = value.id + '-' + (i + 1) + '.jpg';
+    var existing = folder.getFilesByName(name);
+    if (existing.hasNext()) {
+      links.push(existing.next().getUrl());
+      continue;
+    }
+    var bytes = Utilities.base64Decode(value.photos[i]);
+    if (!bytes || bytes.length < 4 || bytes[0] !== -1 || bytes[1] !== -40) {
+      throw new Error('photo');
+    }
+    if (bytes.length > 2500000) throw new Error('photo too large');
+    var blob = Utilities.newBlob(bytes, 'image/jpeg', name);
+    links.push(folder.createFile(blob).getUrl());
+  }
+  return links.join('\n');
 }
 
 function lookupItemPhoto_(id) {
@@ -122,7 +148,7 @@ function findItemPhoto_(id) {
   var sheet = itemPhotoSheet_();
   var last = sheet.getLastRow();
   if (last < 2) return null;
-  var values = sheet.getRange(2, 6, last - 1, 2).getDisplayValues();
+  var values = sheet.getRange(2, 7, last - 1, 2).getDisplayValues();
   for (var i = 0; i < values.length; i++) {
     if (itemPhotoTrim_(values[i][1]) === id) {
       return { photoUrl: itemPhotoTrim_(values[i][0]) };
@@ -152,6 +178,13 @@ function itemPhotoFolder_() {
 function itemPhotoParam_(e, name) {
   if (!e || !e.parameter || e.parameter[name] == null) return '';
   return itemPhotoTrim_(e.parameter[name]);
+}
+
+function itemPhotoStore_(value) {
+  var text = itemPhotoTrim_(value).toLowerCase();
+  if (text === 'outrun' || text === 'thomasville outrun') return 'Thomasville Outrun';
+  if (text === 'chevron' || text === 'thomasville chevron') return 'Thomasville Chevron';
+  return itemPhotoTrim_(value);
 }
 
 function itemPhotoTrim_(value) {
