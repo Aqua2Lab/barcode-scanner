@@ -64,3 +64,5 @@ body[data-label="Outrun"] .store-pick.on{background:#111827;color:#fbbf24;border
 .today-card{margin-top:12px}
 .today-card ul{list-style:none;margin:8px 0 0;padding:0}
 .today-card li{padding:8px 0;border-top:1px solid rgba(255,255,255,.25);font-size:15px}
+.sync-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.2);font-weight:800}
+.sync-bar .sync-now{width:auto;margin-top:0;padding:12px 14px;font-size:16px}

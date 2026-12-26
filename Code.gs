@@ -64,7 +64,7 @@ function saveItemPhoto_(d) {
     var sheet = itemPhotoSheet_();
     sheet.insertRowBefore(2);
     sheet.getRange(2, 1, 1, 8).setValues([[
-      Utilities.formatDate(new Date(), 'America/Chicago', 'MM/dd/yyyy hh:mm:ss a'),
+      itemPhotoStamp_(d),
       value.store,
       itemPhotoPlain_(value.location),
       itemPhotoPlain_(value.countedBy),
@@ -185,6 +185,13 @@ function itemPhotoStore_(value) {
   if (text === 'outrun' || text === 'thomasville outrun') return 'Thomasville Outrun';
   if (text === 'chevron' || text === 'thomasville chevron') return 'Thomasville Chevron';
   return itemPhotoTrim_(value);
+}
+
+function itemPhotoStamp_(d) {
+  var raw = itemPhotoTrim_(d && d.savedAt);
+  var date = raw ? new Date(raw) : new Date();
+  if (isNaN(date.getTime())) date = new Date();
+  return Utilities.formatDate(date, 'America/Chicago', 'MM/dd/yyyy hh:mm:ss a');
 }
 
 function itemPhotoTrim_(value) {

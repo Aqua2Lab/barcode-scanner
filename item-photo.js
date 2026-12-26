@@ -8,6 +8,9 @@ const SCANNER_NAME_KEY = 'barcodeScannerCashier';
 const LOCATION_KEY = 'itemPhotoLocation';
 const TODAY_KEY = 'itemPhotoToday';
 const PENDING_KEY = 'itemPhotoPending';
+const QUEUE_DB = 'itemPhotoQueue';
+const QUEUE_STORE = 'entries';
+const SYNC_EVERY_MS = 30000;
 const MAX_SIDE = 1280;
 const JPEG_QUALITY = 0.7;
 const MAX_PHOTOS = 6;
@@ -20,6 +23,7 @@ const $ = id => document.getElementById(id);
     '<section id="p1" class="page on">' +
       '<div class="brand"><span class="badge" id="storeBadge">Store</span><span class="brandname" id="storeBrand">Item Photo</span></div>' +
       '<div class="logo">📷</div>' +
+      '<div class="sync-bar" id="syncBar1" hidden><span id="syncBadge1"></span><button type="button" class="btn reset sync-now" onclick="syncNow()">Sync now</button></div>' +
       '<h1>Item Photo</h1>' +
       '<p>Pick the store, enter who is counting, then tap Next.</p>' +
       '<label>Store</label>' +
@@ -43,6 +47,7 @@ const $ = id => document.getElementById(id);
     '</section>' +
     '<section id="p2" class="page">' +
       '<button type="button" class="btn reset back-btn" id="backBtn" onclick="goBack()">← Back</button>' +
+      '<div class="sync-bar" id="syncBar2" hidden><span id="syncBadge2"></span><button type="button" class="btn reset sync-now" onclick="syncNow()">Sync now</button></div>' +
       '<div class="brand"><span class="badge" id="capBadge">Store</span><span class="brandname" id="capBrand">Item Photo</span></div>' +
       '<div class="card session-card">' +
         '<div><b id="sessionStore"></b><div id="sessionMeta"></div></div>' +
@@ -73,7 +78,7 @@ const $ = id => document.getElementById(id);
   );
 })();
 
-var photoState = { store: '', location: '', countedBy: '', photos: [], pendingId: '', saving: false };
+var photoState = { store: '', location: '', countedBy: '', photos: [], pendingId: '', saving: false, syncing: false };
 
 function normalizeStore(value) {
   var text = String(value == null ? '' : value).trim().toLowerCase();
@@ -445,6 +450,112 @@ function restorePending() {
   $('st').textContent = 'Save did not finish. Tap Save to try again.';
   return true;
 }
+function queueLabel(count) {
+  return count + ' waiting to sync';
+}
+function openQueue() {
+  return new Promise(function (resolve, reject) {
+    if (!window.indexedDB) { reject(new Error('no idb')); return; }
+    var req = indexedDB.open(QUEUE_DB, 1);
+    req.onupgradeneeded = function () {
+      var db = req.result;
+      if (!db.objectStoreNames.contains(QUEUE_STORE)) db.createObjectStore(QUEUE_STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error || new Error('idb')); };
+  });
+}
+function queueTx(mode, run) {
+  return openQueue().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(QUEUE_STORE, mode);
+      var store = tx.objectStore(QUEUE_STORE);
+      var req = run(store);
+      tx.oncomplete = function () { resolve(req && req.result); db.close(); };
+      tx.onerror = function () { reject(tx.error || new Error('idb')); db.close(); };
+    });
+  });
+}
+function queuePut(entry) {
+  return queueTx('readwrite', function (store) { return store.put(entry); });
+}
+function queueDelete(id) {
+  return queueTx('readwrite', function (store) { return store.delete(id); });
+}
+function queueAll() {
+  return openQueue().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(QUEUE_STORE, 'readonly');
+      var req = tx.objectStore(QUEUE_STORE).getAll();
+      req.onsuccess = function () { resolve(req.result || []); db.close(); };
+      req.onerror = function () { reject(req.error || new Error('idb')); db.close(); };
+    });
+  });
+}
+function renderSyncBadge(count) {
+  var text = queueLabel(count);
+  ['syncBar1', 'syncBar2'].forEach(function (id) {
+    var bar = $(id);
+    if (bar) bar.hidden = count < 1;
+  });
+  if ($('syncBadge1')) $('syncBadge1').textContent = text;
+  if ($('syncBadge2')) $('syncBadge2').textContent = text;
+}
+function refreshSyncBadge() {
+  return queueAll().then(function (rows) {
+    renderSyncBadge(rows.length);
+    return rows.length;
+  }).catch(function () {
+    renderSyncBadge(0);
+    return 0;
+  });
+}
+function uploadEntry(entry) {
+  return ping().then(function (connected) {
+    if (!connected) throw new Error('not connected');
+    return postSave({
+      kind: 'itemPhoto',
+      id: entry.id,
+      store: entry.store,
+      location: entry.location,
+      countedBy: entry.countedBy,
+      name: entry.name,
+      qty: entry.qty,
+      photos: entry.photos,
+      savedAt: entry.savedAt
+    });
+  }).then(function (postResult) {
+    return confirmSaved(entry.id, postResult);
+  }).then(function (result) {
+    if (!result || !result.ok) throw new Error('save failed');
+    return queueDelete(entry.id);
+  });
+}
+function syncQueue() {
+  if (photoState.syncing) return Promise.resolve();
+  photoState.syncing = true;
+  return queueAll().then(function (rows) {
+    rows.sort(function (a, b) { return String(a.savedAt).localeCompare(String(b.savedAt)); });
+    var chain = Promise.resolve();
+    rows.forEach(function (entry) {
+      chain = chain.then(function () {
+        return uploadEntry(entry).catch(function () {});
+      });
+    });
+    return chain;
+  }).catch(function () {}).then(function () {
+    photoState.syncing = false;
+    return refreshSyncBadge();
+  });
+}
+function syncNow() {
+  $('st') && ($('st').textContent = 'Syncing…');
+  return syncQueue().then(function (left) {
+    if ($('st') && $('p2') && $('p2').classList.contains('on')) {
+      $('st').textContent = left ? queueLabel(left) : 'All saved items are synced.';
+    }
+  });
+}
 function save() {
   if (photoState.saving) return;
   if (!photoState.store || !photoState.countedBy) { showSetup(); start(); return; }
@@ -453,54 +564,46 @@ function save() {
   if (!name) { $('st').textContent = 'Type the item name.'; $('itemName').focus(); return; }
   var qtyRaw = String($('qty').value || '').trim();
   if (!qtyRaw) { $('st').textContent = 'Enter a quantity.'; $('qty').focus(); return; }
-  var payload = {
+  var id = photoState.pendingId || newId();
+  var entry = {
+    id: id,
     store: photoState.store,
     location: photoState.location,
     countedBy: photoState.countedBy,
     name: name,
     qty: qtyValue(qtyRaw),
-    photos: photoPayload()
+    photos: photoPayload(),
+    savedAt: new Date().toISOString()
   };
-  var id = photoState.pendingId || newId();
   photoState.pendingId = id;
-  savePending(id, payload);
   photoState.saving = true;
   $('saveBtn').disabled = true;
-  $('st').textContent = 'Saving…';
-  ping().then(function (connected) {
-    if (!connected) throw new Error('not connected');
-    return postSave({
-      kind: 'itemPhoto',
-      id: id,
-      store: payload.store,
-      location: payload.location,
-      countedBy: payload.countedBy,
-      name: payload.name,
-      qty: payload.qty,
-      photos: payload.photos
-    });
-  }).then(function (postResult) {
-    return confirmSaved(id, postResult);
-  }).then(function (result) {
-    if (!result || !result.ok) throw new Error('save failed');
+  $('st').textContent = 'Saving on this phone…';
+  queuePut(entry).then(function () {
     rememberToday({
-      day: chicagoDay(),
-      time: chicagoTime(),
-      store: payload.store,
-      location: payload.location,
-      countedBy: payload.countedBy,
-      name: payload.name,
-      qty: payload.qty
+      day: chicagoDay(new Date(entry.savedAt)),
+      time: chicagoTime(new Date(entry.savedAt)),
+      store: entry.store,
+      location: entry.location,
+      countedBy: entry.countedBy,
+      name: entry.name,
+      qty: entry.qty
     });
     clearPending();
     resetCapture();
     renderToday();
     showPage('p2');
-    $('st').textContent = '✅ Saved ' + payload.name + ' ×' + payload.qty;
-  }).catch(function (err) {
-    $('st').textContent = err && err.message === 'not connected'
-      ? 'Could not save. Ask the owner to update the inventory Apps Script, then tap Save again.'
-      : '❌ Save failed. Check internet and try again.';
+    return refreshSyncBadge();
+  }).then(function () {
+    $('st').textContent = 'Saved on this phone. Syncing…';
+    return syncQueue();
+  }).then(function (left) {
+    if (left) $('st').textContent = 'Saved on this phone. ' + queueLabel(left) + '.';
+    else if ($('st').textContent.indexOf('Syncing') >= 0 || $('st').textContent.indexOf('waiting to sync') >= 0 || $('st').textContent.indexOf('Saved on this phone') >= 0) {
+      $('st').textContent = '✅ Saved ' + entry.name + ' ×' + entry.qty;
+    }
+  }).catch(function () {
+    $('st').textContent = 'Could not save this item on the phone. Try Save again.';
   }).then(function () {
     photoState.saving = false;
     $('saveBtn').disabled = false;
@@ -537,5 +640,8 @@ function save() {
   });
   $('qty').addEventListener('change', function () { $('qty').value = String(qtyValue($('qty').value)); });
   window.addEventListener('popstate', onHistoryBack);
+  window.addEventListener('online', function () { syncQueue(); });
+  setInterval(function () { syncQueue(); }, SYNC_EVERY_MS);
+  refreshSyncBadge().then(function () { return syncQueue(); });
   if (!restorePending()) showPage('p1');
 })();
