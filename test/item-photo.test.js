@@ -82,6 +82,10 @@ assert.strictEqual(photo.pickStore('?store=outrun', 'Thomasville Chevron'), 'Tho
 assert.strictEqual(photo.pickStore('?store=Chevron', 'Thomasville Outrun'), 'Thomasville Chevron');
 assert.strictEqual(photo.pickStore('', 'Thomasville Outrun'), 'Thomasville Outrun');
 assert.strictEqual(photo.pickStore('', ''), '');
+assert.strictEqual(photo.pickCountedBy('?counter=Ava&store=chevron', 'Sam'), 'Ava');
+assert.strictEqual(photo.pickCountedBy('?store=outrun', 'Sam'), 'Sam');
+assert.strictEqual(photo.pickCountedBy('?counter=Porshia%20Robinson', ''), 'Porshia Robinson');
+assert.strictEqual(photo.counterFromQuery('?counter=+'), '');
 assert.strictEqual(photo.qtyValue(''), 1);
 assert.strictEqual(photo.qtyValue('0'), 1);
 assert.strictEqual(photo.qtyValue('4'), 4);

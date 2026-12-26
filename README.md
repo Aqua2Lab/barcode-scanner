@@ -14,7 +14,7 @@ The page uses the same look and first-screen-then-Next flow as the counting page
 
 Save writes the item to the phone first. If the store has no signal, or the upload fails, the item stays queued and the page shows how many are waiting to sync. It retries when the phone comes back online, retries again on a timer, and **Sync now** retries immediately. An item leaves the phone only after the sheet confirms that entry id, so a retry does not add a second row. After the page has been opened once, it can open again with no signal.
 
-The Chevron, Outrun, and Hot Spot counting pages link here. The photo page uses the same Apps Script web app URL as the Chevron and Outrun counters.
+The Chevron, Outrun, and Hot Spot counting pages link here. The photo page uses the same Apps Script web app URL as the Chevron and Outrun counters. A link can also pass `?counter=` to prefill Counted by, and that value wins over the name remembered on the phone.
 
 ### Update the inventory Apps Script (one time)
 

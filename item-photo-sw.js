@@ -1,4 +1,4 @@
-var CACHE = 'item-photo-v1';
+var CACHE = 'item-photo-v2';
 var ASSETS = ['./item-photo.html', './item-photo.js', './app.css'];
 
 self.addEventListener('install', function (event) {
