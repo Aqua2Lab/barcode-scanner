@@ -17,7 +17,7 @@ const grabCanvas=document.createElement('canvas'),grabCtx=grabCanvas.getContext(
 function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=1800;g.gain.setValueAtTime(.25,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.15);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15);}catch(e){} if(navigator.vibrate)navigator.vibrate(80);}
 function start(){if(!STORE_LABEL){if($('p1st'))$('p1st').textContent='Pick Thomasville Chevron or Thomasville Outrun first';return;}
   rememberCashier();actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();
-  $('p1').classList.remove('on');$('p2').classList.add('on');scan();loadOcr().catch(()=>{});}
+  $('p1').classList.remove('on');$('p2').classList.add('on');if(window.scrollTo)window.scrollTo(0,0);scan();loadOcr().catch(()=>{});}
 function stopScanCamera(){scanGen++;if(scanTimer){clearTimeout(scanTimer);scanTimer=0;}
   if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
   const v=$('v');if(v.srcObject)v.srcObject=null;}
@@ -251,7 +251,7 @@ function applyCountStore(label){var store=COUNT_STORES[normalizeCountStore(label
   if($('p1st')&&store)$('p1st').textContent='';}
 function pickCountStore(label){applyCountStore(label);}
 function changeStore(){if(ocrOn)stopOcr();stopScanCamera();if(reader){try{reader.reset();}catch(e){}}
-  code='';$('p2').classList.remove('on');$('p1').classList.add('on');}
+  code='';$('p2').classList.remove('on');$('p1').classList.add('on');if(window.scrollTo)window.scrollTo(0,0);}
 function bindCountStores(){var buttons=document.querySelectorAll?document.querySelectorAll('.count-store'):[];
   for(var i=0;i<buttons.length;i++){(function(btn){btn.addEventListener('click',function(){pickCountStore(btn.getAttribute('data-store'));});})(buttons[i]);}}
 loadCashier();

@@ -181,6 +181,7 @@ assert.strictEqual(loaded.els.storeOutrun.attrs['aria-pressed'], 'true');
 
 assert.ok(app.includes("const it={code,name:$('name').value.trim(),shelf:$('shelf').value,stock:$('stock').value,comment:$('comment').value,store:STORE_LABEL,cashier:cashierName()}"));
 assert.ok(app.includes('ScannerKit'));
+assert.ok(app.includes('window.scrollTo(0,0)'));
 assert.ok(!/localStorage\.setItem\([^)]*store/i.test(app));
 
 const gs = fs.readFileSync('Code.gs', 'utf8');
