@@ -7,100 +7,182 @@ const vm = require('vm');
 function stub() {
   return {
     style: {},
-    classList: { add() {}, remove() {}, contains() { return false; } },
+    classList: {
+      names: {},
+      add(name) { this.names[name] = true; },
+      remove(name) { delete this.names[name]; },
+      contains(name) { return !!this.names[name]; },
+      toggle(name, force) {
+        if (force === true) this.names[name] = true;
+        else if (force === false) delete this.names[name];
+        else if (this.names[name]) delete this.names[name];
+        else this.names[name] = true;
+        return !!this.names[name];
+      }
+    },
     addEventListener() {},
     focus() {},
     value: '',
     textContent: '',
     innerHTML: '',
+    href: '',
+    hidden: false,
+    className: '',
+    attrs: {},
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null; },
+    setAttribute(name, value) { this.attrs[name] = String(value); },
     appendChild() {},
     getContext() { return {}; }
   };
-}
-
-function render(label, name) {
-  const inserted = [];
-  const sandbox = {
-    console: console,
-    setTimeout: setTimeout,
-    clearTimeout: clearTimeout,
-    performance: { now() { return 0; } },
-    fetch() { return Promise.resolve(); },
-    navigator: {},
-    document: {
-      title: '',
-      body: {
-        getAttribute(attr) {
-          if (attr === 'data-label') return label;
-          if (attr === 'data-name') return name;
-          return null;
-        },
-        insertAdjacentHTML(where, html) { inserted.push(html); }
-      },
-      getElementById() { return stub(); },
-      createElement() { return stub(); },
-      querySelector() { return stub(); }
-    }
-  };
-  sandbox.window = sandbox;
-  vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync('app.js', 'utf8'), sandbox, { filename: 'app.js' });
-  return { title: sandbox.document.title, html: inserted.join('\n'), store: sandbox.STORE_LABEL };
 }
 
 function page(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
-const chevronPage = page('index.html');
+function memoryStorage(initial) {
+  const data = Object.assign({}, initial);
+  return {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null; },
+    setItem(key, value) { data[key] = String(value); },
+    data
+  };
+}
+
+function loadApp(storage) {
+  const els = {};
+  const storeButtons = [];
+  function el(id) {
+    if (!els[id]) {
+      const node = stub();
+      node.listeners = {};
+      node.addEventListener = function (type, fn) {
+        (node.listeners[type] || (node.listeners[type] = [])).push(fn);
+      };
+      els[id] = node;
+    }
+    return els[id];
+  }
+  function makeStoreButton(id, store) {
+    const node = el(id);
+    node.attrs['data-store'] = store;
+    node.attrs['aria-pressed'] = 'false';
+    storeButtons.push(node);
+    return node;
+  }
+  const inserted = [];
+  const bodyAttrs = {};
+  const sandbox = {
+    console, setTimeout, clearTimeout,
+    performance: { now() { return 0; } },
+    fetch() { return Promise.resolve(); },
+    navigator: {},
+    localStorage: storage || memoryStorage(),
+    document: {
+      title: '',
+      body: {
+        getAttribute(attr) { return Object.prototype.hasOwnProperty.call(bodyAttrs, attr) ? bodyAttrs[attr] : null; },
+        setAttribute(attr, value) { bodyAttrs[attr] = String(value); },
+        removeAttribute(attr) { delete bodyAttrs[attr]; },
+        insertAdjacentHTML(where, html) {
+          inserted.push(html);
+          makeStoreButton('storeChevron', 'Chevron');
+          makeStoreButton('storeOutrun', 'Outrun');
+        }
+      },
+      getElementById(id) { return el(id); },
+      createElement() { return stub(); },
+      querySelector() { return stub(); },
+      querySelectorAll(sel) { return sel === '.count-store' ? storeButtons : []; }
+    }
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync('app.js', 'utf8'), sandbox, { filename: 'app.js' });
+  return { sandbox, els, inserted, bodyAttrs, storeButtons };
+}
+
+const countPage = page('index.html');
 const outrunPage = page('outrun.html');
 const app = fs.readFileSync('app.js', 'utf8');
+const css = fs.readFileSync('app.css', 'utf8');
 
-assert.ok(!fs.existsSync('chevron.html'), 'root stays the Chevron scanner; no chevron.html');
-assert.ok(chevronPage.includes('data-label="Chevron"'));
-assert.ok(chevronPage.includes('data-name="Thomasville Chevron"'));
-assert.ok(chevronPage.includes('src="app.js"'));
-assert.ok(chevronPage.includes('src="scanner.js"'));
-assert.ok(!/choose a store|chevron\.html/i.test(chevronPage));
+assert.ok(!fs.existsSync('chevron.html'), 'root stays the unified scanner; no chevron.html');
+assert.ok(countPage.includes('class="count-app"'));
+assert.ok(countPage.includes('Varsa Group Inventory Count'));
+assert.ok(countPage.includes('src="app.js"'));
+assert.ok(countPage.includes('src="scanner.js"'));
+assert.ok(!countPage.includes('data-label="Chevron"'));
+assert.ok(!countPage.includes('data-name="Thomasville Chevron"'));
+assert.ok(!/choose a store|chevron\.html/i.test(countPage));
 
-assert.ok(outrunPage.includes('data-label="Outrun"'));
-assert.ok(outrunPage.includes('data-name="Thomasville Outrun"'));
-assert.ok(outrunPage.includes('src="app.js"'));
-assert.ok(outrunPage.includes('src="scanner.js"'));
+assert.ok(outrunPage.includes('url=./?store=outrun') || outrunPage.includes("url=./?store=outrun"));
+assert.ok(outrunPage.includes("location.replace('./?store=outrun')"));
+assert.ok(!outrunPage.includes('src="app.js"'));
+assert.ok(!outrunPage.includes('src="scanner.js"'));
+assert.ok(outrunPage.includes('Thomasville Outrun'));
 
-const chevron = render('Chevron', 'Thomasville Chevron');
-assert.strictEqual(chevron.store, 'Chevron');
-assert.strictEqual(chevron.title, 'Thomasville Chevron');
-assert.ok(chevron.html.includes('>Chevron<'));
-assert.ok(chevron.html.includes('Thomasville Chevron'));
-assert.ok(chevron.html.includes('Type UPC instead'));
-assert.ok(chevron.html.includes('Count individual items, not boxes or cartons. Example: a carton of 10 packs = 10.'));
-assert.ok(chevron.html.indexOf('qty-note') < chevron.html.indexOf('id="shelf"'));
-assert.ok(chevron.html.includes('id="p1"'));
-assert.ok(chevron.html.includes('id="cashier"'));
-assert.ok(chevron.html.indexOf('id="p1"') < chevron.html.indexOf('id="cashier"'));
-assert.ok(chevron.html.indexOf('id="cashier"') < chevron.html.indexOf('id="p2"'));
-assert.ok(chevron.html.includes('id="manualUpc"'));
-assert.ok(chevron.html.includes('href="item-photo.html?store=Chevron"'));
-assert.ok(chevron.html.includes('Photo an item'));
+const loaded = loadApp();
+const html = loaded.inserted.join('\n');
+assert.strictEqual(loaded.sandbox.STORE_LABEL, '');
+assert.strictEqual(loaded.sandbox.document.title, 'Varsa Group Inventory Count');
+assert.ok(html.includes('Varsa Group'));
+assert.ok(html.includes('Thomasville Chevron'));
+assert.ok(html.includes('Thomasville Outrun'));
+assert.ok(html.includes('Which store are you counting for?'));
+assert.ok(html.includes('id="storeChevron"'));
+assert.ok(html.includes('id="storeOutrun"'));
+assert.ok(html.includes('id="cashier"'));
+assert.ok(html.includes('Type UPC instead'));
+assert.ok(html.includes('Count individual items, not boxes or cartons. Example: a carton of 10 packs = 10.'));
+assert.ok(html.indexOf('qty-note') < html.indexOf('id="shelf"'));
+assert.ok(html.includes('id="p1"'));
+assert.ok(html.indexOf('id="p1"') < html.indexOf('id="storeChevron"'));
+assert.ok(html.indexOf('id="storeChevron"') < html.indexOf('id="cashier"'));
+assert.ok(html.indexOf('id="cashier"') < html.indexOf('id="p2"'));
+assert.ok(html.includes('id="manualUpc"'));
+assert.ok(html.includes('id="storeBanner"'));
+assert.ok(html.includes('Change store'));
+assert.ok(html.includes('href="item-photo.html"'));
+assert.ok(html.includes('Photo an item'));
+assert.ok(!html.includes('Sunshine'));
+assert.ok(app.includes('YOU ARE COUNTING FOR: THOMASVILLE CHEVRON'));
+assert.ok(app.includes('YOU ARE COUNTING FOR: THOMASVILLE OUTRUN'));
+assert.ok(css.includes('.store-banner-text'));
+assert.ok(css.includes('font-size:clamp(32px,9.6vw,52px)'));
+assert.ok(css.includes('.store-banner.chevron{background:#0b1f4d'));
+assert.ok(css.includes('.store-banner.outrun{background:#14532d'));
+assert.ok(css.includes('.count-store'));
 
-const outrun = render('Outrun', 'Thomasville Outrun');
-assert.strictEqual(outrun.store, 'Outrun');
-assert.strictEqual(outrun.title, 'Thomasville Outrun');
-assert.ok(outrun.html.includes('>Outrun<'));
-assert.ok(outrun.html.includes('Thomasville Outrun'));
-assert.ok(outrun.html.includes('Type UPC instead'));
-assert.ok(outrun.html.includes('href="item-photo.html?store=Outrun"'));
-assert.ok(outrun.html.includes('Photo an item'));
-assert.ok(outrun.html.includes('Count individual items, not boxes or cartons. Example: a carton of 10 packs = 10.'));
-assert.strictEqual(
-  chevron.html.replace(/Chevron/g, 'STORE').replace(/Thomasville STORE/g, 'NAME'),
-  outrun.html.replace(/Outrun/g, 'STORE').replace(/Thomasville STORE/g, 'NAME')
-);
+loaded.sandbox.start();
+assert.strictEqual(loaded.els.p1st.textContent, 'Pick Thomasville Chevron or Thomasville Outrun first');
+assert.strictEqual(loaded.sandbox.STORE_LABEL, '');
+
+loaded.sandbox.pickCountStore('Chevron');
+assert.strictEqual(loaded.sandbox.STORE_LABEL, 'Chevron');
+assert.strictEqual(loaded.sandbox.STORE_NAME, 'Thomasville Chevron');
+assert.strictEqual(loaded.sandbox.document.title, 'Thomasville Chevron');
+assert.strictEqual(loaded.bodyAttrs['data-label'], 'Chevron');
+assert.strictEqual(loaded.els.storeBannerText.textContent, 'YOU ARE COUNTING FOR: THOMASVILLE CHEVRON');
+assert.strictEqual(loaded.els.storeBanner.hidden, false);
+assert.ok(loaded.els.storeBanner.className.includes('chevron'));
+assert.strictEqual(loaded.els.photoLink.href, 'item-photo.html?store=Chevron');
+assert.strictEqual(loaded.els.storeChevron.attrs['aria-pressed'], 'true');
+assert.strictEqual(loaded.els.storeOutrun.attrs['aria-pressed'], 'false');
+
+loaded.sandbox.pickCountStore('Outrun');
+assert.strictEqual(loaded.sandbox.STORE_LABEL, 'Outrun');
+assert.strictEqual(loaded.sandbox.STORE_NAME, 'Thomasville Outrun');
+assert.strictEqual(loaded.els.storeBannerText.textContent, 'YOU ARE COUNTING FOR: THOMASVILLE OUTRUN');
+assert.ok(loaded.els.storeBanner.className.includes('outrun'));
+assert.strictEqual(loaded.els.photoLink.href, 'item-photo.html?store=Outrun');
+assert.strictEqual(loaded.els.storeChevron.attrs['aria-pressed'], 'false');
+assert.strictEqual(loaded.els.storeOutrun.attrs['aria-pressed'], 'true');
 
 assert.ok(app.includes("const it={code,name:$('name').value.trim(),shelf:$('shelf').value,stock:$('stock').value,comment:$('comment').value,store:STORE_LABEL,cashier:cashierName()}"));
-assert.ok(app.includes("STORE_LABEL = label") || app.includes('STORE_LABEL = label'));
 assert.ok(app.includes('ScannerKit'));
+assert.ok(app.includes('window.scrollTo(0,0)'));
+assert.ok(!/localStorage\.setItem\([^)]*store/i.test(app));
 
 const gs = fs.readFileSync('Code.gs', 'utf8');
 assert.ok(gs.includes("['Timestamp','Barcode','Product','Shelf Qty','Stock Qty','Comment','Store','Cashier']"));
@@ -116,55 +198,6 @@ assert.ok(gs.includes("ITEM_PHOTO_TAB = 'Item Photos'"));
 assert.ok(gs.includes("ITEM_PHOTO_FOLDER = 'Item Photos'"));
 assert.ok(gs.includes("var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];"));
 
-function memoryStorage(initial) {
-  const data = Object.assign({}, initial);
-  return {
-    getItem(key) { return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null; },
-    setItem(key, value) { data[key] = String(value); },
-    data
-  };
-}
-
-function loadApp(storage) {
-  const els = {};
-  function el(id) {
-    if (!els[id]) {
-      const node = stub();
-      node.listeners = {};
-      node.addEventListener = function (type, fn) {
-        (node.listeners[type] || (node.listeners[type] = [])).push(fn);
-      };
-      els[id] = node;
-    }
-    return els[id];
-  }
-  const sandbox = {
-    console, setTimeout, clearTimeout,
-    performance: { now() { return 0; } },
-    fetch() { return Promise.resolve(); },
-    navigator: {},
-    localStorage: storage,
-    document: {
-      title: '',
-      body: {
-        getAttribute(attr) {
-          if (attr === 'data-label') return 'Chevron';
-          if (attr === 'data-name') return 'Thomasville Chevron';
-          return null;
-        },
-        insertAdjacentHTML() {}
-      },
-      getElementById(id) { return el(id); },
-      createElement() { return stub(); },
-      querySelector() { return stub(); }
-    }
-  };
-  sandbox.window = sandbox;
-  vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync('app.js', 'utf8'), sandbox, { filename: 'app.js' });
-  return { sandbox, els };
-}
-
 const cashierStore = memoryStorage({ barcodeScannerCashier: 'Ava' });
 const firstVisit = loadApp(cashierStore);
 assert.strictEqual(firstVisit.els.cashier.value, 'Ava');
@@ -179,17 +212,14 @@ assert.strictEqual(cashierStore.data.barcodeScannerCashier, '');
 const clearedVisit = loadApp(cashierStore);
 assert.strictEqual(clearedVisit.els.cashier.value, '');
 
-const qtySandbox = { document: { title: '', body: { getAttribute(){ return 'Chevron'; }, insertAdjacentHTML(){} }, getElementById(){ return stub(); }, createElement(){ return stub(); }, querySelector(){ return stub(); } }, console, setTimeout, clearTimeout, performance: { now(){ return 0; } }, fetch(){ return Promise.resolve(); }, navigator: {} };
-qtySandbox.window = qtySandbox;
-vm.createContext(qtySandbox);
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), qtySandbox, { filename: 'app.js' });
-assert.strictEqual(qtySandbox.hasQty('0'), true);
-assert.strictEqual(qtySandbox.hasQty(0), true);
-assert.strictEqual(qtySandbox.hasQty(''), false);
-assert.strictEqual(qtySandbox.hasQty('   '), false);
-assert.strictEqual(qtySandbox.hasQty('\n'), false);
-assert.strictEqual(qtySandbox.hasQty('4'), true);
+const qtyLoaded = loadApp();
+assert.strictEqual(qtyLoaded.sandbox.hasQty('0'), true);
+assert.strictEqual(qtyLoaded.sandbox.hasQty(0), true);
+assert.strictEqual(qtyLoaded.sandbox.hasQty(''), false);
+assert.strictEqual(qtyLoaded.sandbox.hasQty('   '), false);
+assert.strictEqual(qtyLoaded.sandbox.hasQty('\n'), false);
+assert.strictEqual(qtyLoaded.sandbox.hasQty('4'), true);
 assert.ok(fs.readFileSync('app.js', 'utf8').includes("Enter shelf or stock quantity before saving"));
 assert.ok(fs.readFileSync('app.js', 'utf8').includes("$('shelf').focus()"));
 
-console.log('store pages share one scanner');
+console.log('unified count page requires a store and keeps one scanner');

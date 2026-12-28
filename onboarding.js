@@ -351,7 +351,7 @@ function onboardingValidate(data) {
   var store = onboardingNormalizeText(data.store);
   var position = onboardingNormalizeText(data.position);
   var positionDetail = onboardingNormalizeText(data.positionDetail);
-  var today = data.today instanceof Date ? data.today : new Date();
+  var today = data.today && typeof data.today.getTime === 'function' ? data.today : new Date();
 
   if (!onboardingValidName(first)) return fail('legalFirst', 'Enter your legal first name.');
   if (!onboardingValidMiddle(middle)) return fail('legalMiddle', 'Enter one middle initial, or leave it blank.');
