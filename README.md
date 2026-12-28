@@ -2,7 +2,7 @@
 
 Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty and comment, then Save. Each save adds a timestamped row (newest on top) to a Google Sheet through an Apps Script web app (`Code.gs`).
 
-Open `index.html` (Thomasville Chevron) or `outrun.html` (Thomasville Outrun) in Chrome/Edge, or the GitHub Pages links, and allow the camera. Both pages use the same scanner.
+Open `index.html` in Chrome/Edge, or the GitHub Pages link, and allow the camera. The first page asks which Varsa Group store you are counting for: **Thomasville Chevron** or **Thomasville Outrun**. After you pick a store, a large banner stays at the top of the counting screen so the store is always visible. `outrun.html` redirects to that same page so old Thomasville Outrun bookmarks still open the counter.
 
 ## Item photos
 
