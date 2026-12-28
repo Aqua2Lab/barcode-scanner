@@ -10,7 +10,7 @@ Open `index.html` (Thomasville Chevron) or `outrun.html` (Thomasville Outrun) in
 
 https://aqua2lab.github.io/barcode-scanner/item-photo.html
 
-The page uses the same look and first-screen-then-Next flow as the counting pages. Page 1 asks for the store, Counted by, and an optional location. Page 2 asks for photos of the item, the item name, and the quantity. A large Back button, and the phone back gesture, return to page 1 with those values filled in. If photos have not been saved, the page asks before discarding them. There is no barcode scan on this page. A worker can add up to 6 photos. Each photo is shrunk on the phone and saved in a Google Drive folder named `Item Photos`. One row goes on an `Item Photos` tab in the same **Barcode Scanner Inventory** spreadsheet, with every photo link in the Photo Link cell. Scanner counts stay on the first tab.
+The page uses the same look and first-screen-then-Next flow as the counting pages. Page 1 asks for the store, Counted by, and an optional location. Page 2 asks for photos of the item, the item name, the quantity, and an optional comment. Quantity `0` is valid when the item is completely out of stock. The form says: Completely out of stock? Take the photo/details from the BTC catalog and enter 0 count. A large Back button, and the phone back gesture, return to page 1 with those values filled in. If photos have not been saved, the page asks before discarding them. There is no barcode scan on this page. A worker can add up to 6 photos. Each photo is shrunk on the phone and saved in a Google Drive folder named `Item Photos`. One row goes on an `Item Photos` tab in the same **Barcode Scanner Inventory** spreadsheet, with every photo link in the Photo Link cell. Comment is stored in column I. Scanner counts stay on the first tab.
 
 Save writes the item to the phone first. If the store has no signal, or the upload fails, the item stays queued and the page shows how many are waiting to sync. It retries when the phone comes back online, retries again on a timer, and **Sync now** retries immediately. An item leaves the phone only after the sheet confirms that entry id, so a retry does not add a second row. After the page has been opened once, it can open again with no signal.
 
@@ -29,6 +29,7 @@ The live scanner script must be updated before queued photos can reach the sheet
 5. Authorize the script when Google asks. It now needs Google Drive as well as the spreadsheet, so it can save photos in the `Item Photos` folder.
 6. Open the `/exec` URL once. It should say `Barcode Scanner Inventory endpoint is running.`
 7. Save one test from the photo page. Confirm the row is on the **Item Photos** tab only, and the picture is in the Drive folder. Scanner saves must still land on the first tab.
+8. After this Comment column change, deploy a new Apps Script version. The first photo save adds the **Comment** header in column I if it is missing. Columns A–H stay in the same order. Quantity `0` is accepted.
 
 The script ignores a second Save with the same entry id, so a retry after a dropped connection does not add a second row.
 

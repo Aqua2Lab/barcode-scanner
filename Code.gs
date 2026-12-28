@@ -46,7 +46,7 @@ function doPost(e) {
   return ContentService.createTextOutput('ok');
 }
 
-var ITEM_PHOTO_HEADERS = ['Timestamp', 'Store', 'Location', 'Counted by', 'Item Name', 'Qty', 'Photo Link', 'Entry ID'];
+var ITEM_PHOTO_HEADERS = ['Timestamp', 'Store', 'Location', 'Counted by', 'Item Name', 'Qty', 'Photo Link', 'Entry ID', 'Comment'];
 var ITEM_PHOTO_STORES = ['Thomasville Chevron', 'Thomasville Outrun'];
 var ITEM_PHOTO_FOLDER = 'Item Photos';
 var ITEM_PHOTO_TAB = 'Item Photos';
@@ -63,7 +63,7 @@ function saveItemPhoto_(d) {
     var photoUrl = saveItemPhotoFiles_(value);
     var sheet = itemPhotoSheet_();
     sheet.insertRowBefore(2);
-    sheet.getRange(2, 1, 1, 8).setValues([[
+    sheet.getRange(2, 1, 1, 9).setValues([[
       itemPhotoStamp_(d),
       value.store,
       itemPhotoPlain_(value.location),
@@ -71,7 +71,8 @@ function saveItemPhoto_(d) {
       itemPhotoPlain_(value.name),
       value.qty,
       photoUrl,
-      value.id
+      value.id,
+      itemPhotoPlain_(value.comment)
     ]]);
     sheet.getRange(2, 7).setWrap(true);
     return { ok: true, id: value.id, photoUrl: photoUrl };
@@ -89,16 +90,19 @@ function validateItemPhoto_(d) {
   var location = itemPhotoTrim_(d.location);
   var countedBy = itemPhotoTrim_(d.countedBy);
   var name = itemPhotoTrim_(d.name);
+  var comment = itemPhotoTrim_(d.comment);
+  if (d.qty === '' || d.qty == null) return { ok: false, error: 'qty' };
   var qty = Number(d.qty);
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) return { ok: false, error: 'id' };
   if (ITEM_PHOTO_STORES.indexOf(store) < 0) return { ok: false, error: 'store' };
   if (location.length > 80) return { ok: false, error: 'location' };
   if (!countedBy || countedBy.length > 80) return { ok: false, error: 'counted by' };
   if (!name || name.length > 120) return { ok: false, error: 'name' };
-  if (!isFinite(qty) || qty < 1 || Math.floor(qty) !== qty || qty > 99999) return { ok: false, error: 'qty' };
+  if (!isFinite(qty) || qty < 0 || Math.floor(qty) !== qty || qty > 99999) return { ok: false, error: 'qty' };
+  if (comment.length > 200) return { ok: false, error: 'comment' };
   var photos = itemPhotoList_(d);
   if (!photos.length || photos.length > 6) return { ok: false, error: 'photo' };
-  return { ok: true, value: { id: id, store: store, location: location, countedBy: countedBy, name: name, qty: qty, photos: photos } };
+  return { ok: true, value: { id: id, store: store, location: location, countedBy: countedBy, name: name, qty: qty, comment: comment, photos: photos } };
 }
 
 function itemPhotoList_(d) {
@@ -165,6 +169,10 @@ function itemPhotoSheet_() {
     sheet.appendRow(ITEM_PHOTO_HEADERS);
     sheet.getRange(1, 1, 1, ITEM_PHOTO_HEADERS.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else if (String(sheet.getRange(1, 1).getValue()) === 'Timestamp' && !sheet.getRange(1, 9).getValue()) {
+    // Keep Entry ID in column H. Add Comment in column I only.
+    sheet.getRange(1, 9).setValue('Comment');
+    sheet.getRange(1, 9).setFontWeight('bold');
   }
   return sheet;
 }

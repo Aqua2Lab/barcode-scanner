@@ -63,9 +63,12 @@ const $ = id => document.getElementById(id);
         '<label for="qty">Qty</label>' +
         '<div class="qty-step">' +
           '<button type="button" class="btn reset step" id="qtyMinus" aria-label="Decrease quantity" onclick="bumpQty(-1)">−</button>' +
-          '<input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1">' +
+          '<input id="qty" type="number" inputmode="numeric" min="0" step="1" value="1">' +
           '<button type="button" class="btn reset step" id="qtyPlus" aria-label="Increase quantity" onclick="bumpQty(1)">+</button>' +
         '</div>' +
+        '<p class="qty-note" id="zeroNote">Completely out of stock? Take the photo/details from the BTC catalog and enter 0 count.</p>' +
+        '<label for="comment">Comment / Note (optional)</label>' +
+        '<textarea id="comment" maxlength="200" rows="2" placeholder="e.g. completely out of stock, low on shelf, damaged"></textarea>' +
         '<button class="btn save" id="saveBtn" type="button" onclick="save()">Save ✓</button>' +
         '<div id="st"></div>' +
       '</div>' +
@@ -153,12 +156,25 @@ function writeJson(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) {}
 }
 function qtyValue(raw) {
-  var n = Number(raw);
+  var text = String(raw == null ? '' : raw).trim();
+  if (!text) return 1;
+  var n = Number(text);
   if (!isFinite(n)) return 1;
   n = Math.floor(n);
-  if (n < 1) return 1;
+  if (n < 0) return 0;
   if (n > 99999) return 99999;
   return n;
+}
+function qtyEntered(raw) {
+  var text = String(raw == null ? '' : raw).trim();
+  if (!text) return null;
+  var n = Number(text);
+  if (!isFinite(n) || Math.floor(n) !== n || n < 0 || n > 99999) return null;
+  return n;
+}
+function commentName() {
+  var el = $('comment');
+  return el && el.value ? String(el.value).trim() : '';
 }
 function countedByName() {
   var el = $('countedBy');
@@ -371,6 +387,7 @@ function renderToday() {
     var bits = [row.time, row.store];
     if (row.location) bits.push(row.location);
     if (row.countedBy) bits.push(row.countedBy);
+    if (row.comment) bits.push(row.comment);
     li.textContent = row.name + ' ×' + row.qty + ' · ' + bits.join(' · ');
     list.appendChild(li);
   });
@@ -429,6 +446,7 @@ function resetCapture() {
   clearPhotos();
   $('itemName').value = '';
   $('qty').value = '1';
+  if ($('comment')) $('comment').value = '';
   $('photoInput').value = '';
 }
 function photoPayload() {
@@ -442,6 +460,7 @@ function savePending(id, payload) {
     countedBy: payload.countedBy,
     name: payload.name,
     qty: payload.qty,
+    comment: payload.comment || '',
     photos: photoState.photos
   });
 }
@@ -461,6 +480,7 @@ function restorePending() {
   photoState.location = locationName();
   $('itemName').value = pending.name || '';
   $('qty').value = String(qtyValue(pending.qty));
+  if ($('comment')) $('comment').value = pending.comment || '';
   photoState.photos = pending.photos.slice(0, MAX_PHOTOS);
   renderThumbs();
   renderSession();
@@ -539,6 +559,7 @@ function uploadEntry(entry) {
       countedBy: entry.countedBy,
       name: entry.name,
       qty: entry.qty,
+      comment: entry.comment || '',
       photos: entry.photos,
       savedAt: entry.savedAt
     });
@@ -580,8 +601,9 @@ function save() {
   if (!photoState.photos.length) { $('st').textContent = 'Take a photo of the item.'; return; }
   var name = String($('itemName').value || '').trim();
   if (!name) { $('st').textContent = 'Type the item name.'; $('itemName').focus(); return; }
-  var qtyRaw = String($('qty').value || '').trim();
-  if (!qtyRaw) { $('st').textContent = 'Enter a quantity.'; $('qty').focus(); return; }
+  var qtyRaw = String($('qty').value == null ? '' : $('qty').value).trim();
+  var qty = qtyEntered(qtyRaw);
+  if (qty == null) { $('st').textContent = 'Enter a quantity.'; $('qty').focus(); return; }
   var id = photoState.pendingId || newId();
   var entry = {
     id: id,
@@ -589,7 +611,8 @@ function save() {
     location: photoState.location,
     countedBy: photoState.countedBy,
     name: name,
-    qty: qtyValue(qtyRaw),
+    qty: qty,
+    comment: commentName(),
     photos: photoPayload(),
     savedAt: new Date().toISOString()
   };
@@ -605,7 +628,8 @@ function save() {
       location: entry.location,
       countedBy: entry.countedBy,
       name: entry.name,
-      qty: entry.qty
+      qty: entry.qty,
+      comment: entry.comment
     });
     clearPending();
     resetCapture();
