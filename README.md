@@ -2,7 +2,20 @@
 
 Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty, order qty and comment, then Save. Each save adds a timestamped row (newest on top) to a Google Sheet through an Apps Script web app (`Code.gs`).
 
-Open `index.html` in Chrome/Edge, or the GitHub Pages link, and allow the camera. The first page asks which Varsa Group store you are counting for: **Thomasville Chevron** or **Thomasville Outrun**. After you pick a store, a large banner stays at the top of the counting screen so the store is always visible. `outrun.html` redirects to that same page so old Thomasville Outrun bookmarks still open the counter.
+Open `index.html` in Chrome/Edge, or the GitHub Pages link, and allow the camera. The first page asks which Varsa Group store you are counting for: **Thomasville Chevron** or **Thomasville Outrun**. After you pick a store, a small red line at the top says which store you are counting for. `outrun.html` redirects to `./?store=outrun` and that link selects Thomasville Outrun.
+
+When a barcode is scanned or typed, the page looks up `products.json` and fills in the product name. The match tries the exact code, then the same code with or without leading zeros, with or without the check digit, and UPC-E expanded to UPC-A. The name stays editable. The mic button uses the phone's speech-to-text to replace the name. If the code is not in the list, the name box stays empty and a name is required. `products.json` is loaded once and cached in the browser.
+
+### Rebuild products.json
+
+Export a new Modisoft **Vendors Price Book** for each store. Each file needs a `Data` sheet with **Scan Code** and **Item Description**. Then run:
+
+```
+python3 -m pip install openpyxl
+python3 tools/build-products.py "Vendors Price Book (32).xlsx" "Vendors Price Book (33).xlsx" -o products.json
+```
+
+Only scan codes with 4 to 14 digits are kept. If both books have the same code with different names, the longer name is kept.
 
 If the same barcode is scanned again for the **same store** on the current count sheet, the page shows who scanned it last, the last shelf / stock / order quantities, and the running totals when it was scanned more than once. The fields then ask for **additional** quantities. A negative number such as `-2` subtracts to correct an earlier scan. Each scan is still its own row. The same barcode at the other store is a new count, not a duplicate.
 
