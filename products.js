@@ -1,5 +1,5 @@
-// Product-name lookup for the Varsa Group count page.
-// products.json maps a Modisoft scan code to the item description.
+// Product lookup for the Varsa Group count page.
+// products.json maps a Modisoft scan code to a name plus Chevron and Outrun retail prices.
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var CACHE_NAME = 'count-products-v1';
+  var CACHE_NAME = 'count-products-v2';
   var CACHE_URL = 'products.json';
   var memory = null;
   var loading = null;
@@ -98,27 +98,44 @@
     return keys;
   }
 
+  function itemRecord(value) {
+    if (value && typeof value === 'object') {
+      return {
+        name: String(value.name == null ? '' : value.name).trim(),
+        chevron: priceNumber(value.chevron),
+        outrun: priceNumber(value.outrun)
+      };
+    }
+    return { name: String(value == null ? '' : value).trim(), chevron: null, outrun: null };
+  }
+
+  function priceNumber(value) {
+    if (value == null || value === '') return null;
+    var n = Number(value);
+    return isFinite(n) ? n : null;
+  }
+
   function buildIndex(map) {
     var exact = {};
     var loose = {};
-    var code, name, keys, i;
+    var code, item, keys, i;
     map = map || {};
     for (code in map) {
       if (!Object.prototype.hasOwnProperty.call(map, code)) continue;
-      name = String(map[code] == null ? '' : map[code]).trim();
-      if (!name) continue;
-      exact[code] = name;
+      item = itemRecord(map[code]);
+      if (!item.name) continue;
+      exact[code] = item;
       keys = candidateKeys(code);
       for (i = 0; i < keys.length; i++) {
-        if (!loose[keys[i]]) loose[keys[i]] = name;
+        if (!loose[keys[i]]) loose[keys[i]] = item;
       }
     }
     return { exact: exact, loose: loose, size: Object.keys(exact).length };
   }
 
-  function lookupName(index, code) {
+  function lookupItem(index, code) {
     var keys, i, digits;
-    if (!index || !code) return '';
+    if (!index || !code) return null;
     if (index.exact[code]) return index.exact[code];
     digits = digitsOnly(code);
     if (digits && index.exact[digits]) return index.exact[digits];
@@ -129,22 +146,45 @@
     for (i = 0; i < keys.length; i++) {
       if (index.loose[keys[i]]) return index.loose[keys[i]];
     }
-    return '';
+    return null;
+  }
+
+  function lookupName(index, code) {
+    var item = lookupItem(index, code);
+    return item ? item.name : '';
   }
 
   function lookupInfo(index, info) {
-    var codes = [], i, name;
-    if (!info) return '';
-    if (typeof info === 'string') return lookupName(index, info);
+    var item = lookupItemInfo(index, info);
+    return item ? item.name : '';
+  }
+
+  function lookupItemInfo(index, info) {
+    var codes = [], i, item;
+    if (!info) return null;
+    if (typeof info === 'string') return lookupItem(index, info);
     if (info.code) codes.push(info.code);
     if (info.upca) codes.push(info.upca);
     if (info.upce) codes.push(info.upce);
     if (info.raw) codes.push(info.raw);
     for (i = 0; i < codes.length; i++) {
-      name = lookupName(index, codes[i]);
-      if (name) return name;
+      item = lookupItem(index, codes[i]);
+      if (item) return item;
     }
-    return '';
+    return null;
+  }
+
+  function storePrice(item, store) {
+    if (!item) return null;
+    if (store === 'Outrun' || store === 'Thomasville Outrun') return item.outrun;
+    if (store === 'Chevron' || store === 'Thomasville Chevron') return item.chevron;
+    return null;
+  }
+
+  function formatPrice(value) {
+    var n = priceNumber(value);
+    if (n == null) return '';
+    return '$' + n.toFixed(2);
   }
 
   function readCache() {
@@ -168,7 +208,7 @@
     if (loading) return loading;
     loading = readCache().then(function (cached) {
       if (cached) return cached;
-      return fetch(CACHE_URL, { cache: 'force-cache' }).then(function (res) {
+      return fetch(CACHE_URL, { cache: 'no-cache' }).then(function (res) {
         if (!res || !res.ok) throw new Error('products');
         writeCache(res.clone());
         return res.json();
@@ -194,6 +234,10 @@
     buildIndex: buildIndex,
     lookupName: lookupName,
     lookupInfo: lookupInfo,
+    lookupItem: lookupItem,
+    lookupItemInfo: lookupItemInfo,
+    storePrice: storePrice,
+    formatPrice: formatPrice,
     loadCatalog: loadCatalog,
     currentIndex: currentIndex
   };
