@@ -7,12 +7,12 @@ var COUNT_STORES = {
 };
 (function () {
   document.title = 'Varsa Group Inventory Count';
-  var html = "\n\n<section id=\"p1\" class=\"page on\">\n  <div class=\"brand\"><span class=\"badge\">Varsa Group</span><span class=\"brandname\">Inventory Count</span></div>\n  <div class=\"logo\">📦</div>\n  <h1>Inventory Count</h1>\n  <p>Pick the store you are counting for, enter your name, then scan each product's barcode to the inventory sheet.</p>\n  <label>Which store are you counting for?</label>\n  <div class=\"count-stores\" role=\"group\" aria-label=\"Store\">\n    <button type=\"button\" class=\"btn count-store chevron\" id=\"storeChevron\" data-store=\"Chevron\" aria-pressed=\"false\">Thomasville Chevron</button>\n    <button type=\"button\" class=\"btn count-store outrun\" id=\"storeOutrun\" data-store=\"Outrun\" aria-pressed=\"false\">Thomasville Outrun</button>\n  </div>\n  <label for=\"cashier\">Cashier name</label>\n  <input id=\"cashier\" type=\"text\" autocomplete=\"off\" placeholder=\"Your name\">\n  <a class=\"btn reset photo-link\" id=\"photoLink\" href=\"item-photo.html\">📷 Photo an item</a>\n  <div class=\"card\">\n    <ul class=\"steps\">\n      <li><b>1</b><span>Tap the store, then tap <strong>Next</strong> to start counting the inventory.</span></li>\n      <li><b>2</b><span>When your phone asks, tap <strong>Allow</strong> so the camera can scan barcodes.</span></li>\n      <li><b>3</b><span><strong>Step 1:</strong> point the camera at the barcode. You'll hear a beep and the UPC locks. If a pack won't scan, tap <strong>Type UPC instead</strong>.</span></li>\n      <li><b>4</b><span><strong>Step 2:</strong> point the camera at the product name so it fills in. Check it, add the counts, then tap <strong>Submit</strong>.</span></li>\n    </ul>\n  </div>\n  <div id=\"p1st\"></div>\n  <p style=\"text-align:center;margin-top:18px\">👉 Click <strong>Next</strong> to count the inventory</p>\n  <button class=\"btn go\" onclick=\"start()\">Next →</button>\n</section>\n\n<section id=\"p2\" class=\"page\">\n  <div id=\"storeBanner\" class=\"store-banner\" hidden>\n    <div class=\"store-banner-text\" id=\"storeBannerText\"></div>\n    <button type=\"button\" class=\"btn store-change\" onclick=\"changeStore()\">← Change store</button>\n  </div>\n  <div class=\"cam\" id=\"cam\"><video id=\"v\" playsinline muted autoplay></video><div class=\"frame\"></div><div class=\"laser\"></div></div>\n  <div id=\"code\">Point the camera at a barcode</div>\n  <div id=\"upc\"></div>\n  <button class=\"btn reset\" id=\"manualBtn\" type=\"button\" onclick=\"toggleManual()\">Type UPC instead</button>\n  <div id=\"manualBox\">\n    <label for=\"manualUpc\">Digits printed under the barcode</label>\n    <input id=\"manualUpc\" inputmode=\"numeric\" autocomplete=\"off\" enterkeyhint=\"done\" placeholder=\"02896223 or 028200009623\">\n    <button class=\"btn save\" type=\"button\" onclick=\"useManual()\">Use this UPC</button>\n  </div>\n  <div class=\"card\" style=\"margin-top:10px\">\n    <label for=\"name\">Product name</label>\n    <input id=\"name\" placeholder=\"e.g. Coke 20 oz\" autocomplete=\"off\">\n    <button class=\"btn ocr\" id=\"ocrBtn\" onclick=\"toggleOcr()\">📷 Read name from label</button>\n    <div class=\"ocrbox\" id=\"ocrBox\"><div style=\"font-size:17px;font-weight:800;margin-bottom:4px\">📖 Step 2 of 2: Point the camera at the product name on the package</div>Fit the name inside the blue box. It fills in live, or tap <b>Capture</b>. Tap <b>Done</b> when it looks right, then edit if needed.<button class=\"btn cap\" onclick=\"ocrCapture()\">📸 Capture name now</button><div id=\"ocrSt\" style=\"margin-top:6px;opacity:.85\"></div></div>\n    <p class=\"qty-note\">Count individual items, not boxes or cartons. Example: a carton of 10 packs = 10.</p>\n    <div class=\"row\">\n      <div><label for=\"shelf\">Shelf qty</label><input id=\"shelf\" type=\"number\" inputmode=\"numeric\" placeholder=\"0\"></div>\n      <div><label for=\"stock\">Stock qty</label><input id=\"stock\" type=\"number\" inputmode=\"numeric\" placeholder=\"0\"></div>\n    </div>\n    <label for=\"comment\">Comment (optional)</label>\n    <input id=\"comment\" placeholder=\"Optional\">\n    <button class=\"btn save\" onclick=\"save()\">Submit ✓</button>\n    <button class=\"btn reset\" onclick=\"resetScan()\">↺ Reset scan</button>\n    <div id=\"st\"></div>\n  </div>\n</section>\n\n";
+  var html = "\n\n<section id=\"p1\" class=\"page on\">\n  <div class=\"brand\"><span class=\"badge\">Varsa Group</span><span class=\"brandname\">Inventory Count</span></div>\n  <div class=\"logo\">📦</div>\n  <h1>Inventory Count</h1>\n  <p>Pick the store you are counting for, enter your name, then scan each product's barcode to the inventory sheet.</p>\n  <label>Which store are you counting for?</label>\n  <div class=\"count-stores\" role=\"group\" aria-label=\"Store\">\n    <button type=\"button\" class=\"btn count-store chevron\" id=\"storeChevron\" data-store=\"Chevron\" aria-pressed=\"false\">Thomasville Chevron</button>\n    <button type=\"button\" class=\"btn count-store outrun\" id=\"storeOutrun\" data-store=\"Outrun\" aria-pressed=\"false\">Thomasville Outrun</button>\n  </div>\n  <label for=\"cashier\">Cashier name</label>\n  <input id=\"cashier\" type=\"text\" autocomplete=\"off\" placeholder=\"Your name\">\n  <a class=\"btn reset photo-link\" id=\"photoLink\" href=\"item-photo.html\">📷 Photo an item</a>\n  <div class=\"card\">\n    <ul class=\"steps\">\n      <li><b>1</b><span>Tap the store, then tap <strong>Next</strong> to start counting the inventory.</span></li>\n      <li><b>2</b><span>When your phone asks, tap <strong>Allow</strong> so the camera can scan barcodes.</span></li>\n      <li><b>3</b><span><strong>Step 1:</strong> point the camera at the barcode. You'll hear a beep and the UPC locks. If a pack won't scan, tap <strong>Type UPC instead</strong>.</span></li>\n      <li><b>4</b><span><strong>Step 2:</strong> point the camera at the product name so it fills in. Check it, add shelf, stock, and order counts, then tap <strong>Submit</strong>.</span></li>\n    </ul>\n  </div>\n  <div id=\"p1st\"></div>\n  <p style=\"text-align:center;margin-top:18px\">👉 Click <strong>Next</strong> to count the inventory</p>\n  <button class=\"btn go\" onclick=\"start()\">Next →</button>\n</section>\n\n<section id=\"p2\" class=\"page\">\n  <div id=\"storeBanner\" class=\"store-banner\" hidden>\n    <div class=\"store-banner-text\" id=\"storeBannerText\"></div>\n    <button type=\"button\" class=\"btn store-change\" onclick=\"changeStore()\">← Change store</button>\n  </div>\n  <div class=\"cam\" id=\"cam\"><video id=\"v\" playsinline muted autoplay></video><div class=\"frame\"></div><div class=\"laser\"></div></div>\n  <div id=\"code\">Point the camera at a barcode</div>\n  <div id=\"upc\"></div>\n  <button class=\"btn reset\" id=\"manualBtn\" type=\"button\" onclick=\"toggleManual()\">Type UPC instead</button>\n  <div id=\"manualBox\">\n    <label for=\"manualUpc\">Digits printed under the barcode</label>\n    <input id=\"manualUpc\" inputmode=\"numeric\" autocomplete=\"off\" enterkeyhint=\"done\" placeholder=\"02896223 or 028200009623\">\n    <button class=\"btn save\" type=\"button\" onclick=\"useManual()\">Use this UPC</button>\n  </div>\n  <div class=\"card\" style=\"margin-top:10px\">\n    <label for=\"name\">Product name</label>\n    <input id=\"name\" placeholder=\"e.g. Coke 20 oz\" autocomplete=\"off\">\n    <button class=\"btn ocr\" id=\"ocrBtn\" onclick=\"toggleOcr()\">📷 Read name from label</button>\n    <div class=\"ocrbox\" id=\"ocrBox\"><div style=\"font-size:17px;font-weight:800;margin-bottom:4px\">📖 Step 2 of 2: Point the camera at the product name on the package</div>Fit the name inside the blue box. It fills in live, or tap <b>Capture</b>. Tap <b>Done</b> when it looks right, then edit if needed.<button class=\"btn cap\" onclick=\"ocrCapture()\">📸 Capture name now</button><div id=\"ocrSt\" style=\"margin-top:6px;opacity:.85\"></div></div>\n    <div id=\"dupBox\" class=\"dup-box\" hidden>\n      <div id=\"dupMsg\"></div>\n      <div class=\"dup-hint\">Please put in the additional quantity. You can type a negative number such as -2 to subtract and correct an earlier scan.</div>\n    </div>\n    <div id=\"lookupNote\" class=\"lookup-note\" hidden></div>\n    <p class=\"qty-note\">Count individual items, not boxes or cartons. Example: a carton of 10 packs = 10.</p>\n    <div class=\"row qty-row\">\n      <div><label for=\"shelf\" id=\"shelfLabel\">Shelf qty</label><input id=\"shelf\" type=\"number\" step=\"1\" inputmode=\"decimal\" placeholder=\"0\"></div>\n      <div><label for=\"stock\" id=\"stockLabel\">Stock qty</label><input id=\"stock\" type=\"number\" step=\"1\" inputmode=\"decimal\" placeholder=\"0\"></div>\n      <div><label for=\"order\" id=\"orderLabel\">Order qty</label><input id=\"order\" type=\"number\" step=\"1\" inputmode=\"decimal\" placeholder=\"0\"></div>\n    </div>\n    <label for=\"comment\">Comment (optional)</label>\n    <input id=\"comment\" placeholder=\"Optional\">\n    <button class=\"btn save\" onclick=\"save()\">Submit ✓</button>\n    <button class=\"btn reset\" onclick=\"resetScan()\">↺ Reset scan</button>\n    <div id=\"st\"></div>\n  </div>\n</section>\n\n";
   document.body.insertAdjacentHTML('afterbegin', html);
 })();
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzBJ1M9Cu3l9e_PhcxyTLBwOdkX5-cwsnXQ-Z8P-ZX9c_gDtYJ0LoM-pIS6VtvDzL0/exec';
 const $=id=>document.getElementById(id);
-let reader,code="",scanT=0,actx,scanStream=null,scanGen=0,scanTimer=0,scanMiss=0,detectorPromise=null;
+let reader,code="",scanT=0,actx,scanStream=null,scanGen=0,scanTimer=0,scanMiss=0,detectorPromise=null,lookupGen=0,priorScan=null;
 const grabCanvas=document.createElement('canvas'),grabCtx=grabCanvas.getContext('2d',{willReadFrequently:true});
 function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=1800;g.gain.setValueAtTime(.25,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.15);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15);}catch(e){} if(navigator.vibrate)navigator.vibrate(80);}
 function start(){if(!STORE_LABEL){if($('p1st'))$('p1st').textContent='Pick Thomasville Chevron or Thomasville Outrun first';return;}
@@ -65,6 +65,7 @@ function lockCode(info){if(!info||!info.code||code)return;
   code=info.code;scanT=performance.now();beep();stopScanCamera();
   $('cam').classList.add('locked');$('code').innerHTML='<span class="pill">✓ UPC LOCKED</span>';showUpc(info);
   $('st').textContent=info.unverified?'Check digit not verified. Saving exactly what you typed.':'';
+  lookupPreviousScan();
   setTimeout(()=>{if(code&&!ocrOn)toggleOcr();},900);}
 async function readFrame(v,gen){if(gen!==scanGen||code)return;
   try{const det=await ensureDetector();
@@ -85,7 +86,7 @@ function pump(gen){if(gen!==scanGen||code)return;const v=$('v');
   if(v.videoWidth){readFrame(v,gen).then(()=>{if(gen===scanGen&&!code)scanTimer=setTimeout(()=>pump(gen),160);});return;}
   scanTimer=setTimeout(()=>pump(gen),120);}
 function scan(){stopScanCamera();if(reader){try{reader.reset();}catch(e){}}
-  code='';scanMiss=0;$('cam').classList.remove('locked');
+  code='';scanMiss=0;lookupGen++;resetDuplicateUi();$('cam').classList.remove('locked');
   $('code').innerHTML='<b>Step 1 of 2:</b> Point the camera at the barcode';$('upc').textContent='';
   const gen=scanGen;
   openScanCamera().then(stream=>{if(gen!==scanGen){stream.getTracks().forEach(t=>t.stop());return;}
@@ -98,7 +99,7 @@ function toggleManual(){const box=$('manualBox'),open=box.style.display!=='block
 function useManual(){const info=ScannerKit.interpretManual($('manualUpc').value);
   if(!info){$('st').textContent='Type the digits under the barcode';$('manualUpc').focus();return;}
   $('manualBox').style.display='none';$('manualBtn').textContent='Type UPC instead';$('manualUpc').value='';
-  if(ocrOn){code=info.code;showUpc(info);$('st').textContent=info.unverified?'Check digit not verified. Saving exactly what you typed.':'';return;}
+  if(ocrOn){code=info.code;showUpc(info);$('st').textContent=info.unverified?'Check digit not verified. Saving exactly what you typed.':'';lookupPreviousScan();return;}
   if(code)code='';
   lockCode(info);}
 let ocrOn=false,ocrStream=null,worker=null,workerP=null,ocrRun=0,ocrScale=0,ocrHist=[],ocrBest=null,ocrUserEdit=false,ocrFrame=0,ocrBusy=false;
@@ -213,20 +214,62 @@ async function ocrCapture(){if(!ocrOn||!worker)return;const v=$('v'),run=ocrRun;
   if(run!==ocrRun)return;if(best){ocrUserEdit=false;ocrBest=best;ocrHist.push(best,best);showName(best,true);}else $('ocrSt').textContent='Could not read it. Move closer so the name fills the box, then tap Capture again.';}
 function stopOcr(){ocrOn=false;ocrRun++;if(ocrStream){ocrStream.getTracks().forEach(t=>t.stop());ocrStream=null;}
   $('ocrBtn').textContent='📷 Read name from label';$('ocrBox').style.display='none';$('cam').classList.remove('ocring');if(code){$('cam').classList.add('locked');$('code').innerHTML='<span class="pill">✓ UPC LOCKED</span> Confirm the name and tap Submit';}$('name').focus();}
-function clearFields(){['name','shelf','stock','comment'].forEach(f=>$(f).value='');}
-function resetScan(){if(ocrOn)stopOcr();if(reader){try{reader.reset();}catch(e){}}clearFields();$('st').textContent='';$('manualUpc').value='';scan();}
+function clearFields(){['name','shelf','stock','order','comment'].forEach(f=>{if($(f))$(f).value='';});resetDuplicateUi();}
+function resetScan(){if(ocrOn)stopOcr();if(reader){try{reader.reset();}catch(e){}}lookupGen++;priorScan=null;clearFields();$('st').textContent='';$('manualUpc').value='';scan();}
 function hasQty(v){return String(v==null?'':v).trim()!=='';}
+function qtyNumber(v){if(!hasQty(v))return null;const n=Number(String(v).trim());return isFinite(n)&&Math.floor(n)===n?n:null;}
+function isLastScanPayload(data){return !!(data&&data.ok&&data.lastScan===true);}
+function formatScanWhen(stamp){const text=String(stamp==null?'':stamp).trim();if(!text)return '';
+  const m=text.match(/^(\d{1,2})\/(\d{1,2})\/\d{4}\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])$/);
+  if(!m)return text;return m[1]+'/'+m[2]+' '+String(Number(m[3]))+':'+m[4]+' '+m[5].toUpperCase();}
+function qtyLabel(n){return String(n==null||n===''?0:n);}
+function formatDuplicateMessage(data){const last=(data&&data.last)||{};const who=String(last.cashier||'').trim()||'someone';
+  const when=formatScanWhen(last.timestamp);const lastBits='Shelf '+qtyLabel(last.shelf)+', Stock '+qtyLabel(last.stock)+', Order '+qtyLabel(last.order);
+  if(data&&data.count>1){const t=data.totals||{};
+    return 'Already scanned '+data.count+' times. Totals so far: Shelf '+qtyLabel(t.shelf)+', Stock '+qtyLabel(t.stock)+', Order '+qtyLabel(t.order)+'. Last scan by '+who+(when?' on '+when:'')+': '+lastBits+'.';}
+  return 'Already scanned by '+who+(when?' on '+when:'')+': '+lastBits+'.';}
+function additionComment(comment,addition){const text=String(comment==null?'':comment).trim();if(!addition)return text;
+  if(!text)return 'Addition';if(/^addition\b/i.test(text))return text;return 'Addition: '+text;}
+function setQtyMode(addition){const shelf=$('shelfLabel'),stock=$('stockLabel'),order=$('orderLabel');
+  if(shelf)shelf.textContent=addition?'Additional Shelf Qty':'Shelf qty';
+  if(stock)stock.textContent=addition?'Additional Stock Qty':'Stock qty';
+  if(order)order.textContent=addition?'Additional Order Qty':'Order qty';}
+function showLookupNote(text){const note=$('lookupNote');if(!note)return;note.hidden=!text;note.textContent=text||'';}
+function resetDuplicateUi(){priorScan=null;setQtyMode(false);const box=$('dupBox');if(box)box.hidden=true;if($('dupMsg'))$('dupMsg').textContent='';showLookupNote('');}
+function applyDuplicate(data){priorScan=data;setQtyMode(true);if($('dupMsg'))$('dupMsg').textContent=formatDuplicateMessage(data);if($('dupBox'))$('dupBox').hidden=false;showLookupNote('');}
+function countJsonp(url){return new Promise(function(resolve,reject){
+  const cb='countScanCb'+Date.now()+Math.floor(Math.random()*1000);let done=false;
+  const timer=setTimeout(function(){cleanup();reject(new Error('timeout'));},10000);
+  function cleanup(){if(done)return;done=true;clearTimeout(timer);try{delete window[cb];}catch(e){window[cb]=undefined;}
+    if(script.parentNode)script.parentNode.removeChild(script);}
+  window[cb]=function(data){cleanup();resolve(data);};
+  const script=document.createElement('script');
+  script.src=url+(url.indexOf('?')>=0?'&':'?')+'callback='+cb;
+  script.onerror=function(){cleanup();reject(new Error('jsonp'));};
+  (document.head||document.body||document.documentElement).appendChild(script);});}
+function lookupPreviousScan(){priorScan=null;setQtyMode(false);if($('dupBox'))$('dupBox').hidden=true;
+  const scanned=code,store=STORE_LABEL,gen=++lookupGen;if(!scanned||!store)return;
+  showLookupNote('Checking earlier scans…');
+  countJsonp(SHEET_URL+'?action=lastScan&store='+encodeURIComponent(store)+'&code='+encodeURIComponent(scanned))
+  .then(function(data){if(gen!==lookupGen||code!==scanned)return;
+    if(!isLastScanPayload(data)){showLookupNote('');return;}
+    if(data.found)applyDuplicate(data);else showLookupNote('');})
+  .catch(function(){if(gen!==lookupGen||code!==scanned)return;
+    showLookupNote('Could not check earlier scans. You can still save this item.');});}
 function save(){if(!code){$('st').textContent='⚠️ Scan a barcode first';return;}
   if(!$('name').value.trim()){$('st').textContent='⚠️ Type the product name';$('name').focus();return;}
-  if(!hasQty($('shelf').value)&&!hasQty($('stock').value)){$('st').textContent='Enter shelf or stock quantity before saving';$('shelf').focus();return;}
+  const shelfRaw=$('shelf').value,stockRaw=$('stock').value,orderRaw=$('order')?$('order').value:'';
+  if(!hasQty(shelfRaw)&&!hasQty(stockRaw)&&!hasQty(orderRaw)){$('st').textContent=priorScan?'Enter the additional shelf, stock, or order quantity':'Enter shelf, stock, or order quantity before saving';$('shelf').focus();return;}
+  if((hasQty(shelfRaw)&&qtyNumber(shelfRaw)==null)||(hasQty(stockRaw)&&qtyNumber(stockRaw)==null)||(hasQty(orderRaw)&&qtyNumber(orderRaw)==null)){$('st').textContent='⚠️ Use a whole number, or a negative number to correct';$('shelf').focus();return;}
   if(!STORE_LABEL){$('st').textContent='⚠️ Pick a store first';return;}
-  const it={code,name:$('name').value.trim(),shelf:$('shelf').value,stock:$('stock').value,comment:$('comment').value,store:STORE_LABEL,cashier:cashierName()};
+  const addition=!!priorScan;
+  const it={code,name:$('name').value.trim(),shelf:hasQty(shelfRaw)?qtyNumber(shelfRaw):(addition?0:''),stock:hasQty(stockRaw)?qtyNumber(stockRaw):(addition?0:''),order:hasQty(orderRaw)?qtyNumber(orderRaw):(addition?0:''),comment:additionComment($('comment').value,addition),store:STORE_LABEL,cashier:cashierName(),addition:addition?1:0};
   $('st').textContent='Saving...';const t0=performance.now(),s0=scanT;
   fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(it)})
   .then(()=>{const t1=performance.now(),req=Math.round(t1-t0),tot=Math.round(t1-s0);
     $('st').textContent='✅ Saved '+it.code+' in '+req+' ms (scan to saved: '+(tot/1000).toFixed(1)+' s)';console.log('Sheet save',{requestMs:req,scanToSavedMs:tot});})
   .catch(()=>{$('st').textContent='❌ Save failed. Check internet and try again.';});
-  if(ocrOn)stopOcr();clearFields();scan();}
+  if(ocrOn)stopOcr();lookupGen++;clearFields();scan();}
 var CASHIER_KEY='barcodeScannerCashier';
 function cashierName(){var el=$('cashier');return el&&el.value?String(el.value).trim():'';}
 function rememberCashier(){try{localStorage.setItem(CASHIER_KEY,cashierName());}catch(e){}}
@@ -251,7 +294,7 @@ function applyCountStore(label){var store=COUNT_STORES[normalizeCountStore(label
   if($('p1st')&&store)$('p1st').textContent='';}
 function pickCountStore(label){applyCountStore(label);}
 function changeStore(){if(ocrOn)stopOcr();stopScanCamera();if(reader){try{reader.reset();}catch(e){}}
-  code='';$('p2').classList.remove('on');$('p1').classList.add('on');if(window.scrollTo)window.scrollTo(0,0);}
+  code='';lookupGen++;clearFields();$('p2').classList.remove('on');$('p1').classList.add('on');if(window.scrollTo)window.scrollTo(0,0);}
 function bindCountStores(){var buttons=document.querySelectorAll?document.querySelectorAll('.count-store'):[];
   for(var i=0;i<buttons.length;i++){(function(btn){btn.addEventListener('click',function(){pickCountStore(btn.getAttribute('data-store'));});})(buttons[i]);}}
 loadCashier();

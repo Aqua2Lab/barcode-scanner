@@ -136,10 +136,11 @@ assert.ok(gs.includes('itemPhotoStamp_'));
 assert.ok(gs.includes('d.savedAt') || gs.includes('d && d.savedAt'));
 assert.ok(gs.includes("Utilities.formatDate(new Date(), 'America/Chicago', 'MM/dd/yyyy hh:mm:ss a')"));
 assert.ok(gs.includes('d.code'));
-assert.ok(gs.includes('sh.getRange(2, 1, 1, 8).setValues'));
+assert.ok(gs.includes("countSet_(row, cols, 'Barcode'"));
 assert.ok(gs.includes('DriveApp.getFoldersByName(ITEM_PHOTO_FOLDER)'));
 assert.ok(gs.includes('insertSheet(ITEM_PHOTO_TAB)'));
 assert.ok(gs.includes('SpreadsheetApp.getActiveSpreadsheet().getSheets()[0]'));
-assert.ok(gs.indexOf("d.kind === 'itemPhoto'") < gs.indexOf('getSheets()[0]'));
+assert.ok(gs.indexOf("d.kind === 'itemPhoto'") < gs.indexOf('saveCount_(d)'));
+assert.ok(gs.includes("if (sh.getName() === ITEM_PHOTO_TAB)"));
 
 console.log('item photo page uses counting look, setup then photos, and sheet wiring');
