@@ -98,7 +98,8 @@ body[data-label="Outrun"] .store-pick.on{background:#111827;color:#fbbf24;border
 .count-app .count-card{margin-top:6px;padding:10px;border-radius:16px}
 .count-app .count-card label{margin:6px 0 2px;font-size:12px}
 .count-app .count-card input{font-size:16px;padding:8px 10px;border-radius:10px}
-.count-app .found-name{margin:0 0 4px;font-size:18px;font-weight:900;line-height:1.25;color:#fff}
+.count-app .found-name{margin:0 0 2px;font-size:18px;font-weight:900;line-height:1.25;color:#fff}
+.count-app .retail-price{margin:0 0 4px;font-size:16px;font-weight:900;line-height:1.2;color:#fff}
 .count-app #name.found{font-size:18px;font-weight:800}
 .count-app .name-row{display:flex;gap:6px;align-items:stretch}
 .count-app .name-row input{flex:1}
