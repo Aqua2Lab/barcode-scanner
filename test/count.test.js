@@ -160,5 +160,10 @@ assert.ok(hotspot.includes('Shelf qty'));
 assert.ok(!hotspot.includes('Order qty'));
 assert.ok(!hotspot.includes('lastScan'));
 assert.ok(!hotspot.includes('id="order"'));
+assert.ok(fs.readFileSync('app.js', 'utf8').includes('Tip: enter a negative number (e.g. -2) to subtract from an earlier count.'));
+assert.ok(fs.readFileSync('app.js', 'utf8').includes('webkitSpeechRecognition'));
+assert.ok(fs.readFileSync('app.js', 'utf8').includes("rec.lang='en-US'") || fs.readFileSync('app.js', 'utf8').includes("micRec.lang='en-US'"));
+assert.ok(fs.readFileSync('app.js', 'utf8').includes('Found in Modisoft:'));
+assert.ok(fs.readFileSync('app.js', 'utf8').includes('storeFromQuery'));
 
 console.log('count page handles order qty, duplicate scans, and old lookup replies');

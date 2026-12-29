@@ -84,3 +84,32 @@ body[data-label="Outrun"] .store-pick.on{background:#111827;color:#fbbf24;border
 .store-banner.outrun{background:#14532d;color:#fde68a}
 .store-banner-text{font-size:clamp(32px,9.6vw,52px);font-weight:900;line-height:1.08;letter-spacing:.01em;text-transform:uppercase}
 .store-change{margin-top:12px;min-height:56px;font-size:20px;background:rgba(255,255,255,.18);color:inherit;border:2px solid currentColor}
+.count-app #p2.page{padding:0 10px calc(8px + env(safe-area-inset-bottom));max-width:520px}
+.count-app .store-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px 6px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#b91c1c;color:#fff;box-shadow:none;text-align:left}
+.count-app .store-banner.chevron,.count-app .store-banner.outrun{background:#b91c1c;color:#fff}
+.count-app .store-banner-text{flex:1;min-width:0;font-size:12px;font-weight:800;line-height:1.2;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count-app .store-change{margin:0;min-height:0;width:auto;flex:0 0 auto;padding:3px 7px;font-size:11px;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.7);white-space:nowrap}
+.count-app #p2 .cam{border-radius:14px;aspect-ratio:16/9;max-height:168px}
+.count-app #p2.count-locked .cam{display:none}
+.count-app #code{margin:6px 0 2px;font-size:13px}
+.count-app #upc{font-size:20px;min-height:24px;letter-spacing:1px}
+.count-app #upc .sub{font-size:13px}
+.count-app #manualBtn,.count-app #p2 .reset,.count-app #p2 .save,.count-app #p2 .ocr{margin-top:6px;padding:10px 12px;font-size:16px;border-radius:12px}
+.count-app .count-card{margin-top:6px;padding:10px;border-radius:16px}
+.count-app .count-card label{margin:6px 0 2px;font-size:12px}
+.count-app .count-card input{font-size:16px;padding:8px 10px;border-radius:10px}
+.count-app .found-name{margin:0 0 4px;font-size:18px;font-weight:900;line-height:1.25;color:#fff}
+.count-app #name.found{font-size:18px;font-weight:800}
+.count-app .name-row{display:flex;gap:6px;align-items:stretch}
+.count-app .name-row input{flex:1}
+.count-app .mic{width:44px;margin:0;padding:0;font-size:20px;border-radius:10px;background:#fff;color:#6d28d9}
+.count-app .mic.on{background:#fde047;color:#111}
+.count-app .mic-note,.count-app .qty-hint,.count-app .lookup-note{margin:4px 0 0;font-size:12px;font-weight:700;line-height:1.3}
+.count-app .qty-note{margin:6px 0 2px;padding:6px 8px;font-size:12px;border-radius:8px}
+.count-app .qty-row{gap:6px}
+.count-app .qty-row label{font-size:11px;min-height:0;line-height:1.2}
+.count-app .qty-row input{padding:8px 4px;font-size:18px}
+.count-app .dup-box{margin:6px 0 0;padding:8px;border-radius:10px;font-size:13px;line-height:1.3}
+.count-app .dup-hint{margin-top:4px;font-size:12px}
+.count-app #st{margin-top:6px;font-size:13px;min-height:16px}
+.count-app .ocrbox{font-size:12px}
