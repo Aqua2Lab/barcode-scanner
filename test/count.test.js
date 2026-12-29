@@ -104,47 +104,34 @@ const hotspot = fs.readFileSync('hotspot-app.js', 'utf8');
 assert.strictEqual(app.formatScanWhen('12/29/2026 03:10:22 PM'), '12/29 3:10 PM');
 assert.strictEqual(app.formatScanWhen('12/29/2026 3:10 PM'), '12/29 3:10 PM');
 assert.strictEqual(
-  app.formatDuplicateMessage({
-    count: 1,
-    last: { cashier: 'Varun', timestamp: '12/29/2026 03:10:22 PM', shelf: 4, stock: 10, order: 6 }
+  app.formatLastCount({
+    last: { cashier: 'Maya', timestamp: '12/29/2026 01:45:22 PM', shelf: 4, stock: 10, order: 6 }
   }),
-  'Already scanned by Varun on 12/29 3:10 PM: Shelf 4, Stock 10, Order 6.'
+  'Last count: Maya, 12/29 1:45 PM'
 );
-assert.ok(app.formatDuplicateMessage({
-  count: 2,
-  totals: { shelf: 8, stock: 16, order: 6 },
-  last: { cashier: 'Varun', timestamp: '12/29/2026 03:10:22 PM', shelf: 4, stock: 10, order: 6 }
-}).includes('Totals so far: Shelf 8, Stock 16, Order 6'));
-assert.ok(app.formatDuplicateMessage({
-  count: 2,
-  totals: { shelf: 8, stock: 16, order: 6 },
-  last: { cashier: 'Varun', timestamp: '12/29/2026 03:10:22 PM', shelf: 4, stock: 10, order: 6 }
-}).includes('Last scan by Varun'));
 
 assert.strictEqual(app.isLastScanPayload({ ok: true, itemPhoto: true, message: 'Barcode Scanner Inventory endpoint is running.' }), false);
 assert.strictEqual(app.isLastScanPayload({ ok: false, error: 'unknown action' }), false);
 assert.strictEqual(app.isLastScanPayload({ ok: true, lastScan: true, found: false }), true);
-assert.strictEqual(app.additionComment('', true), 'Addition');
-assert.strictEqual(app.additionComment('back room', true), 'Addition: back room');
-assert.strictEqual(app.additionComment('Addition', true), 'Addition');
-assert.strictEqual(app.additionComment('keep', false), 'keep');
-assert.strictEqual(app.qtyNumber('-2'), -2);
+assert.strictEqual(app.isLastScanPayload({ ok: true, current: true, found: false }), true);
+assert.strictEqual(app.qtyNumber('-2'), null);
+assert.strictEqual(app.qtyNumber('0'), 0);
 assert.strictEqual(app.qtyNumber('6'), 6);
 
-app.applyDuplicate({
-  count: 1,
-  last: { cashier: 'Varun', timestamp: '12/29/2026 03:10:22 PM', shelf: 4, stock: 10, order: 6 }
+app.applyCurrentCount({
+  found: true,
+  last: { cashier: 'Maya', timestamp: '12/29/2026 01:45:22 PM', shelf: 4, stock: 10, order: 6, product: 'MARLBORO 72 RED' }
 });
-assert.strictEqual(loaded.els.dupBox.hidden, false);
-assert.ok(loaded.els.dupMsg.textContent.includes('Already scanned by Varun'));
-assert.strictEqual(loaded.els.shelfLabel.textContent, 'Additional Shelf Qty');
-assert.strictEqual(loaded.els.stockLabel.textContent, 'Additional Stock Qty');
-assert.strictEqual(loaded.els.orderLabel.textContent, 'Additional Order Qty');
+assert.strictEqual(loaded.els.lastCount.hidden, false);
+assert.strictEqual(loaded.els.lastCount.textContent, 'Last count: Maya, 12/29 1:45 PM');
+assert.strictEqual(loaded.els.shelf.value, '4');
+assert.strictEqual(loaded.els.stock.value, '10');
+assert.strictEqual(loaded.els.order.value, '6');
+assert.ok(fs.readFileSync('app.js', 'utf8').includes('Shelf qty'));
+assert.ok(!fs.readFileSync('app.js', 'utf8').includes('Additional Shelf Qty'));
 
-app.resetDuplicateUi();
-assert.strictEqual(loaded.els.dupBox.hidden, true);
-assert.strictEqual(loaded.els.shelfLabel.textContent, 'Shelf qty');
-assert.strictEqual(loaded.els.orderLabel.textContent, 'Order qty');
+app.resetCurrentUi();
+assert.strictEqual(loaded.els.lastCount.hidden, true);
 
 assert.ok(gs.includes('function backupAndReset()'));
 assert.ok(gs.includes('sh.copyTo(ss)'));
@@ -154,16 +141,22 @@ assert.ok(gs.includes("action === 'lastScan'"));
 assert.ok(gs.includes('itemPhotoOut_(e, payload)'));
 assert.ok(gs.includes("countStore_(countCell_(row, cols, 'Store')) !== store"));
 assert.ok(gs.includes('function countQty_'));
-assert.ok(gs.includes('if (!isFinite(n)) return \'\';'));
-assert.ok(gs.includes('return n;'));
+assert.ok(gs.includes('n < 0'));
+assert.ok(gs.includes("CURRENT_COUNT_TAB = 'Current Count'"));
+assert.ok(gs.includes('function upsertCurrentCount_'));
+assert.ok(gs.includes('function rebuildCurrentCount()'));
+assert.ok(gs.includes('function resetCurrentCountSheet_'));
+assert.ok(gs.includes("action === 'lastScan' || action === 'current'"));
+assert.ok(!gs.includes('Addition'));
 assert.ok(hotspot.includes('Shelf qty'));
 assert.ok(!hotspot.includes('Order qty'));
 assert.ok(!hotspot.includes('lastScan'));
 assert.ok(!hotspot.includes('id="order"'));
-assert.ok(fs.readFileSync('app.js', 'utf8').includes('Tip: enter a negative number (e.g. -2) to subtract from an earlier count.'));
+assert.ok(!fs.readFileSync('app.js', 'utf8').includes('Additional Shelf Qty'));
+assert.ok(!fs.readFileSync('app.js', 'utf8').includes('negative number'));
 assert.ok(fs.readFileSync('app.js', 'utf8').includes('webkitSpeechRecognition'));
 assert.ok(fs.readFileSync('app.js', 'utf8').includes("rec.lang='en-US'") || fs.readFileSync('app.js', 'utf8').includes("micRec.lang='en-US'"));
 assert.ok(fs.readFileSync('app.js', 'utf8').includes('Found in Modisoft:'));
 assert.ok(fs.readFileSync('app.js', 'utf8').includes('storeFromQuery'));
 
-console.log('count page handles order qty, duplicate scans, and old lookup replies');
+console.log('count page prefills the latest count and rejects negative quantities');

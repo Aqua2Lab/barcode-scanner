@@ -7,7 +7,7 @@ function doGet(e) {
     payload = { ok: true, itemPhoto: true };
   } else if (action === 'lookup') {
     payload = lookupItemPhoto_(itemPhotoParam_(e, 'id'));
-  } else if (action === 'lastScan') {
+  } else if (action === 'lastScan' || action === 'current') {
     payload = lookupLastScan_(itemPhotoParam_(e, 'store'), itemPhotoParam_(e, 'code'));
   } else {
     payload = { ok: false, error: 'unknown action' };
@@ -26,6 +26,8 @@ function doPost(e) {
 
 // Fresh count sheet after backupAndReset. Order Qty sits with the other counts.
 var COUNT_HEADERS = ['Timestamp', 'Barcode', 'Product', 'Shelf Qty', 'Stock Qty', 'Order Qty', 'Comment', 'Store', 'Cashier'];
+var CURRENT_COUNT_TAB = 'Current Count';
+var CURRENT_COUNT_HEADERS = ['Barcode', 'Product', 'Store', 'Shelf Qty', 'Stock Qty', 'Order Qty', 'Last Cashier', 'Last Updated'];
 
 // Run once from the Apps Script editor. Never call this from doGet or doPost.
 function backupAndReset() {
@@ -49,6 +51,9 @@ function backupAndReset() {
   sh.getRange(1, 1, 1, COUNT_HEADERS.length).setValues([COUNT_HEADERS]);
   sh.getRange(1, 1, 1, COUNT_HEADERS.length).setFontWeight('bold');
   sh.setFrozenRows(1);
+  resetCurrentCountSheet_(ss);
+  ss.setActiveSheet(sh);
+  ss.moveActiveSheet(1);
   return backup.getName();
 }
 
@@ -79,21 +84,35 @@ function saveCount_(d) {
     var sh = countSheet_();
     ensureCountHeaders_(sh);
     var cols = countHeaderMap_(sh);
-    var addition = countIsAddition_(d) || lookupLastScan_(d.store, d.code).found;
+    var shelf = countQty_(d.shelf);
+    var stock = countQty_(d.stock);
+    var order = countQty_(d.order != null ? d.order : d.orderQty);
+    if (shelf === null || stock === null || order === null) return;
+    var stamp = Utilities.formatDate(new Date(), 'America/Chicago', 'MM/dd/yyyy hh:mm:ss a');
     var width = Math.max(sh.getLastColumn(), COUNT_HEADERS.length);
     var row = [];
     for (var i = 0; i < width; i++) row.push('');
-    countSet_(row, cols, 'Timestamp', Utilities.formatDate(new Date(), 'America/Chicago', 'MM/dd/yyyy hh:mm:ss a'));
+    countSet_(row, cols, 'Timestamp', stamp);
     countSet_(row, cols, 'Barcode', "'" + (d.code == null ? '' : d.code));
     countSet_(row, cols, 'Product', d.name || '');
-    countSet_(row, cols, 'Shelf Qty', countQty_(d.shelf));
-    countSet_(row, cols, 'Stock Qty', countQty_(d.stock));
-    countSet_(row, cols, 'Order Qty', countQty_(d.order != null ? d.order : d.orderQty));
-    countSet_(row, cols, 'Comment', countComment_(d.comment, addition));
+    countSet_(row, cols, 'Shelf Qty', shelf);
+    countSet_(row, cols, 'Stock Qty', stock);
+    countSet_(row, cols, 'Order Qty', order);
+    countSet_(row, cols, 'Comment', d.comment || '');
     countSet_(row, cols, 'Store', d.store || '');
     countSet_(row, cols, 'Cashier', d.cashier || '');
     sh.insertRowBefore(2);
     sh.getRange(2, 1, 1, row.length).setValues([row]);
+    upsertCurrentCount_({
+      barcode: d.code,
+      product: d.name || '',
+      store: d.store || '',
+      shelf: shelf,
+      stock: stock,
+      order: order,
+      cashier: d.cashier || '',
+      timestamp: stamp
+    });
   } finally {
     lock.releaseLock();
   }
@@ -141,21 +160,8 @@ function countSet_(row, cols, name, value) {
 function countQty_(value) {
   if (value === '' || value == null) return '';
   var n = Number(value);
-  if (!isFinite(n)) return '';
+  if (!isFinite(n) || n < 0 || Math.floor(n) !== n) return null;
   return n;
-}
-
-function countIsAddition_(d) {
-  return !!(d && (d.addition === true || d.addition === 1 || d.addition === '1' || d.addition === 'true'));
-}
-
-function countComment_(comment, addition) {
-  var text = String(comment == null ? '' : comment);
-  if (!addition) return text;
-  var trimmed = itemPhotoTrim_(text);
-  if (!trimmed) return 'Addition';
-  if (/^addition\b/i.test(trimmed)) return trimmed;
-  return 'Addition: ' + trimmed;
 }
 
 function lookupLastScan_(store, code) {
@@ -164,15 +170,22 @@ function lookupLastScan_(store, code) {
   var payload = {
     ok: true,
     lastScan: true,
+    current: true,
     found: false,
     store: store,
     code: code,
-    count: 0,
-    totals: { shelf: 0, stock: 0, order: 0 },
+    shelf: '',
+    stock: '',
+    order: '',
+    cashier: '',
+    timestamp: '',
+    product: '',
     last: null
   };
-  if (!store) return { ok: false, lastScan: true, error: 'store' };
-  if (!code) return { ok: false, lastScan: true, error: 'code' };
+  if (!store) return { ok: false, lastScan: true, current: true, error: 'store' };
+  if (!code) return { ok: false, lastScan: true, current: true, error: 'code' };
+  var current = readCurrentCount_(store, code);
+  if (current) return currentCountPayload_(payload, current);
   var sh = countSheet_();
   var lastRow = sh.getLastRow();
   if (lastRow < 2) return payload;
@@ -180,35 +193,150 @@ function lookupLastScan_(store, code) {
   if (cols['Barcode'] == null || cols['Store'] == null) return payload;
   var width = Math.max(sh.getLastColumn(), 1);
   var values = sh.getRange(2, 1, lastRow - 1, width).getDisplayValues();
-  var count = 0;
-  var totals = { shelf: 0, stock: 0, order: 0 };
-  var last = null;
   for (var i = 0; i < values.length; i++) {
     var row = values[i];
     if (countBarcode_(countCell_(row, cols, 'Barcode')) !== code) continue;
     if (countStore_(countCell_(row, cols, 'Store')) !== store) continue;
-    count++;
-    totals.shelf += countQtyNumber_(countCell_(row, cols, 'Shelf Qty'));
-    totals.stock += countQtyNumber_(countCell_(row, cols, 'Stock Qty'));
-    totals.order += countQtyNumber_(countCell_(row, cols, 'Order Qty'));
-    if (!last) {
-      last = {
-        timestamp: countCell_(row, cols, 'Timestamp'),
-        cashier: countCell_(row, cols, 'Cashier'),
-        product: countCell_(row, cols, 'Product'),
-        shelf: countQtyNumber_(countCell_(row, cols, 'Shelf Qty')),
-        stock: countQtyNumber_(countCell_(row, cols, 'Stock Qty')),
-        order: countQtyNumber_(countCell_(row, cols, 'Order Qty')),
-        comment: countCell_(row, cols, 'Comment')
-      };
+    return currentCountPayload_(payload, {
+      timestamp: countCell_(row, cols, 'Timestamp'),
+      cashier: countCell_(row, cols, 'Cashier'),
+      product: countCell_(row, cols, 'Product'),
+      shelf: countQtyNumber_(countCell_(row, cols, 'Shelf Qty')),
+      stock: countQtyNumber_(countCell_(row, cols, 'Stock Qty')),
+      order: countQtyNumber_(countCell_(row, cols, 'Order Qty'))
+    });
+  }
+  return payload;
+}
+
+function currentCountPayload_(payload, row) {
+  payload.found = true;
+  payload.shelf = row.shelf;
+  payload.stock = row.stock;
+  payload.order = row.order;
+  payload.cashier = row.cashier || '';
+  payload.timestamp = row.timestamp || '';
+  payload.product = row.product || '';
+  payload.last = {
+    timestamp: payload.timestamp,
+    cashier: payload.cashier,
+    product: payload.product,
+    shelf: payload.shelf,
+    stock: payload.stock,
+    order: payload.order
+  };
+  return payload;
+}
+
+function currentCountSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(CURRENT_COUNT_TAB);
+  if (!sheet) sheet = ss.insertSheet(CURRENT_COUNT_TAB);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, CURRENT_COUNT_HEADERS.length).setValues([CURRENT_COUNT_HEADERS]);
+    sheet.getRange(1, 1, 1, CURRENT_COUNT_HEADERS.length).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function resetCurrentCountSheet_(ss) {
+  var sheet = ss.getSheetByName(CURRENT_COUNT_TAB);
+  if (!sheet) sheet = ss.insertSheet(CURRENT_COUNT_TAB);
+  sheet.clear();
+  sheet.getRange(1, 1, 1, CURRENT_COUNT_HEADERS.length).setValues([CURRENT_COUNT_HEADERS]);
+  sheet.getRange(1, 1, 1, CURRENT_COUNT_HEADERS.length).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  return sheet;
+}
+
+function readCurrentCount_(store, code) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(CURRENT_COUNT_TAB);
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, CURRENT_COUNT_HEADERS.length).getDisplayValues();
+  for (var i = 0; i < values.length; i++) {
+    if (countBarcode_(values[i][0]) !== code) continue;
+    if (countStore_(values[i][2]) !== store) continue;
+    return {
+      product: values[i][1],
+      shelf: countQtyNumber_(values[i][3]),
+      stock: countQtyNumber_(values[i][4]),
+      order: countQtyNumber_(values[i][5]),
+      cashier: values[i][6],
+      timestamp: values[i][7]
+    };
+  }
+  return null;
+}
+
+function upsertCurrentCount_(row) {
+  var store = countStore_(row.store);
+  var code = countBarcode_(row.barcode);
+  if (!store || !code) return;
+  var sheet = currentCountSheet_();
+  var last = sheet.getLastRow();
+  var target = 0;
+  if (last >= 2) {
+    var values = sheet.getRange(2, 1, last - 1, 3).getDisplayValues();
+    for (var i = 0; i < values.length; i++) {
+      if (countBarcode_(values[i][0]) === code && countStore_(values[i][2]) === store) {
+        target = i + 2;
+        break;
+      }
     }
   }
-  if (!count) return payload;
-  payload.found = true;
-  payload.count = count;
-  payload.totals = totals;
-  payload.last = last;
-  return payload;
+  if (!target) {
+    target = Math.max(last, 1) + 1;
+  }
+  sheet.getRange(target, 1, 1, CURRENT_COUNT_HEADERS.length).setValues([[
+    "'" + code,
+    row.product || '',
+    store,
+    row.shelf === '' ? '' : row.shelf,
+    row.stock === '' ? '' : row.stock,
+    row.order === '' ? '' : row.order,
+    row.cashier || '',
+    row.timestamp || ''
+  ]]);
+}
+
+// Rebuild Current Count from the count sheet. Newest matching row wins.
+function rebuildCurrentCount() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = countSheet_();
+  if (!sh || sh.getName() === ITEM_PHOTO_TAB || sh.getName() === CURRENT_COUNT_TAB) {
+    throw new Error('The first tab must stay the count sheet.');
+  }
+  var sheet = resetCurrentCountSheet_(ss);
+  var lastRow = sh.getLastRow();
+  if (lastRow < 2) return 0;
+  var cols = countHeaderMap_(sh);
+  var width = Math.max(sh.getLastColumn(), 1);
+  var values = sh.getRange(2, 1, lastRow - 1, width).getDisplayValues();
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < values.length; i++) {
+    var row = values[i];
+    var code = countBarcode_(countCell_(row, cols, 'Barcode'));
+    var store = countStore_(countCell_(row, cols, 'Store'));
+    if (!code || !store) continue;
+    var key = store + '\t' + code;
+    if (seen[key]) continue;
+    seen[key] = true;
+    out.push([
+      "'" + code,
+      countCell_(row, cols, 'Product'),
+      store,
+      countCell_(row, cols, 'Shelf Qty'),
+      countCell_(row, cols, 'Stock Qty'),
+      countCell_(row, cols, 'Order Qty'),
+      countCell_(row, cols, 'Cashier'),
+      countCell_(row, cols, 'Timestamp')
+    ]);
+  }
+  if (out.length) sheet.getRange(2, 1, out.length, CURRENT_COUNT_HEADERS.length).setValues(out);
+  return out.length;
 }
 
 function countCell_(row, cols, name) {

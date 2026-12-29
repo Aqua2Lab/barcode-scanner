@@ -109,7 +109,6 @@ body[data-label="Outrun"] .store-pick.on{background:#111827;color:#fbbf24;border
 .count-app .qty-row{gap:6px}
 .count-app .qty-row label{font-size:11px;min-height:0;line-height:1.2}
 .count-app .qty-row input{padding:8px 4px;font-size:18px}
-.count-app .dup-box{margin:6px 0 0;padding:8px;border-radius:10px;font-size:13px;line-height:1.3}
-.count-app .dup-hint{margin-top:4px;font-size:12px}
+.count-app .last-count{margin:6px 0 0;font-size:12px;font-weight:800;line-height:1.3}
 .count-app #st{margin-top:6px;font-size:13px;min-height:16px}
 .count-app .ocrbox{font-size:12px}

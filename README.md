@@ -17,11 +17,11 @@ python3 tools/build-products.py "Vendors Price Book (32).xlsx" "Vendors Price Bo
 
 Only scan codes with 4 to 14 digits are kept. If both books have the same code with different names, the longer name is kept.
 
-If the same barcode is scanned again for the **same store** on the current count sheet, the page shows who scanned it last, the last shelf / stock / order quantities, and the running totals when it was scanned more than once. The fields then ask for **additional** quantities. A negative number such as `-2` subtracts to correct an earlier scan. Each scan is still its own row. The same barcode at the other store is a new count, not a duplicate.
+If that barcode was already saved for the **same store**, the page fills Shelf Qty, Stock Qty, and Order Qty with the latest saved numbers and shows a line such as `Last count: Maya, 12/29 1:45 PM`. The cashier edits those numbers to the correct current quantities and saves. The new row stores the full quantities, not an addition. The latest row for a barcode and store is the current count. A **Current Count** tab keeps one row per barcode and store. The same barcode at the other store is a separate count.
 
-The count sheet columns after a fresh start are: Timestamp, Barcode, Product, Shelf Qty, Stock Qty, Order Qty, Comment, Store, Cashier. Addition rows are marked in Comment with `Addition`.
+The count sheet columns after a fresh start are: Timestamp, Barcode, Product, Shelf Qty, Stock Qty, Order Qty, Comment, Store, Cashier. The **Current Count** tab columns are: Barcode, Product, Store, Shelf Qty, Stock Qty, Order Qty, Last Cashier, Last Updated.
 
-GitHub Pages publishes the phone page when `main` updates. The Google Sheet only changes after `Code.gs` is pasted into the Apps Script project and the **same** web app deployment is updated. Until that deploy, the new page still saves scans: Order Qty is ignored by the old script, and the duplicate lookup is skipped quietly.
+GitHub Pages publishes the phone page when `main` updates. The Google Sheet only changes after `Code.gs` is pasted into the Apps Script project and the **same** web app deployment is updated. Until that deploy, the new page still saves scans. If the old script cannot return the last count, the quantity boxes stay empty and the cashier can still save.
 
 ### Back up the count sheet and start fresh (one time)
 
@@ -30,7 +30,7 @@ Do this from the Apps Script editor. Do not add a call to `backupAndReset` in `d
 1. Open the **Barcode Scanner Inventory** spreadsheet.
 2. Open **Extensions → Apps Script**.
 3. Replace the contents of `Code.gs` with the full file `Code.gs` from this repo. Save.
-4. In the editor toolbar, choose the function **backupAndReset** and click **Run**. Authorize if Google asks. This copies the current first tab (the count sheet) to a new tab named like `Backup 2026-12-29`, with every row and header copied exactly. It then clears the count sheet and writes the new headers, including **Order Qty**. It does not change the **Item Photos** tab or any other tab.
+4. In the editor toolbar, choose the function **backupAndReset** and click **Run**. Authorize if Google asks. This copies the current first tab (the count sheet) to a new tab named like `Backup 2026-12-29`, with every row and header copied exactly. It then clears the count sheet and writes the new headers, including **Order Qty**. It also clears the **Current Count** tab. It does not change the **Item Photos** tab. If **Current Count** ever drifts from the count sheet, run **rebuildCurrentCount** once from the editor.
 5. **Deploy → Manage deployments**. Edit the existing web app deployment (the one whose URL is already in `app.js`: `AKfycbzBJ1M9Cu3l9e_PhcxyTLBwOdkX5-cwsnXQ-Z8P-ZX9c_gDtYJ0LoM-pIS6VtvDzL0`). Choose **New version**. Do not create a second deployment, or the scanner URL will change.
    - Execute as: **Me**
    - Who has access: **Anyone**
