@@ -1,8 +1,30 @@
 # Barcode Scanner
 
-Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty and comment, then Save. Each save adds a timestamped row (newest on top) to a Google Sheet through an Apps Script web app (`Code.gs`).
+Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty, order qty and comment, then Save. Each save adds a timestamped row (newest on top) to a Google Sheet through an Apps Script web app (`Code.gs`).
 
 Open `index.html` in Chrome/Edge, or the GitHub Pages link, and allow the camera. The first page asks which Varsa Group store you are counting for: **Thomasville Chevron** or **Thomasville Outrun**. After you pick a store, a large banner stays at the top of the counting screen so the store is always visible. `outrun.html` redirects to that same page so old Thomasville Outrun bookmarks still open the counter.
+
+If the same barcode is scanned again for the **same store** on the current count sheet, the page shows who scanned it last, the last shelf / stock / order quantities, and the running totals when it was scanned more than once. The fields then ask for **additional** quantities. A negative number such as `-2` subtracts to correct an earlier scan. Each scan is still its own row. The same barcode at the other store is a new count, not a duplicate.
+
+The count sheet columns after a fresh start are: Timestamp, Barcode, Product, Shelf Qty, Stock Qty, Order Qty, Comment, Store, Cashier. Addition rows are marked in Comment with `Addition`.
+
+GitHub Pages publishes the phone page when `main` updates. The Google Sheet only changes after `Code.gs` is pasted into the Apps Script project and the **same** web app deployment is updated. Until that deploy, the new page still saves scans: Order Qty is ignored by the old script, and the duplicate lookup is skipped quietly.
+
+### Back up the count sheet and start fresh (one time)
+
+Do this from the Apps Script editor. Do not add a call to `backupAndReset` in `doGet` or `doPost`.
+
+1. Open the **Barcode Scanner Inventory** spreadsheet.
+2. Open **Extensions → Apps Script**.
+3. Replace the contents of `Code.gs` with the full file `Code.gs` from this repo. Save.
+4. In the editor toolbar, choose the function **backupAndReset** and click **Run**. Authorize if Google asks. This copies the current first tab (the count sheet) to a new tab named like `Backup 2026-12-29`, with every row and header copied exactly. It then clears the count sheet and writes the new headers, including **Order Qty**. It does not change the **Item Photos** tab or any other tab.
+5. **Deploy → Manage deployments**. Edit the existing web app deployment (the one whose URL is already in `app.js`: `AKfycbzBJ1M9Cu3l9e_PhcxyTLBwOdkX5-cwsnXQ-Z8P-ZX9c_gDtYJ0LoM-pIS6VtvDzL0`). Choose **New version**. Do not create a second deployment, or the scanner URL will change.
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+6. Open the `/exec` URL once. It should say `Barcode Scanner Inventory endpoint is running.`
+7. Scan one item, then scan the same barcode again for that store. The second scan should show the earlier cashier and quantities, and ask for additional amounts.
+
+If `backupAndReset` is skipped and the new script is deployed on the old sheet, existing rows stay where they are and **Order Qty** is appended after the last used header so Comment, Store, and Cashier do not shift.
 
 ## Item photos
 
