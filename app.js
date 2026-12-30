@@ -7,7 +7,7 @@ var COUNT_STORES = {
 };
 (function () {
   document.title = 'Varsa Group Inventory Count';
-  var html = "\n\n<section id=\"p1\" class=\"page on\">\n  <div class=\"brand\"><span class=\"badge\">Varsa Group</span><span class=\"brandname\">Inventory Count</span></div>\n  <div class=\"logo\">📦</div>\n  <h1>Inventory Count</h1>\n  <p>Pick the store you are counting for, enter your name, then scan each product's barcode to the inventory sheet.</p>\n  <label>Which store are you counting for?</label>\n  <div class=\"count-stores\" role=\"group\" aria-label=\"Store\">\n    <button type=\"button\" class=\"btn count-store chevron\" id=\"storeChevron\" data-store=\"Chevron\" aria-pressed=\"false\">Thomasville Chevron</button>\n    <button type=\"button\" class=\"btn count-store outrun\" id=\"storeOutrun\" data-store=\"Outrun\" aria-pressed=\"false\">Thomasville Outrun</button>\n  </div>\n  <label for=\"cashier\">Cashier name</label>\n  <input id=\"cashier\" type=\"text\" autocomplete=\"off\" placeholder=\"Your name\">\n  <a class=\"btn reset photo-link\" id=\"photoLink\" href=\"item-photo.html\">📷 Photo an item</a>\n  <a class=\"training-link\" id=\"trainingLink\" href=\"training.html\">Training</a>\n  <div class=\"card\">\n    <ul class=\"steps\">\n      <li><b>1</b><span>Tap the store, then tap <strong>Next</strong> to start counting the inventory.</span></li>\n      <li><b>2</b><span>When your phone asks, tap <strong>Allow</strong> so the camera can scan barcodes.</span></li>\n      <li><b>3</b><span><strong>Step 1:</strong> point the camera at the barcode. You'll hear a beep and the UPC locks. If a pack won't scan, tap <strong>Type UPC instead</strong>.</span></li>\n      <li><b>4</b><span><strong>Step 2:</strong> check the product name, add shelf, stock, and order counts, then tap <strong>Save</strong>.</span></li>\n    </ul>\n  </div>\n  <div id=\"p1st\"></div>\n  <p style=\"text-align:center;margin-top:18px\">👉 Click <strong>Next</strong> to count the inventory</p>\n  <button class=\"btn go\" onclick=\"start()\">Next →</button>\n</section>\n\n<section id=\"p2\" class=\"page\">\n  <div id=\"storeBanner\" class=\"store-banner\" hidden>\n    <div class=\"store-banner-text\" id=\"storeBannerText\"></div>\n    <button type=\"button\" class=\"btn store-change\" onclick=\"changeStore()\">Change store</button>\n  </div>\n  <div class=\"cam\" id=\"cam\"><video id=\"v\" playsinline muted autoplay></video><div class=\"frame\"></div><div class=\"laser\"></div></div>\n  <div id=\"code\">Point the camera at a barcode</div>\n  <div id=\"upc\"></div>\n  <button class=\"btn reset\" id=\"manualBtn\" type=\"button\" onclick=\"toggleManual()\">Type UPC instead</button>\n  <div id=\"manualBox\">\n    <label for=\"manualUpc\">Digits printed under the barcode</label>\n    <input id=\"manualUpc\" inputmode=\"numeric\" autocomplete=\"off\" enterkeyhint=\"done\" placeholder=\"02896223 or 028200009623\">\n    <button class=\"btn save\" type=\"button\" onclick=\"useManual()\">Use this UPC</button>\n  </div>\n  <div class=\"card count-card\">\n    <div id=\"foundName\" class=\"found-name\" hidden></div>\n    <div id=\"retailPrice\" class=\"retail-price\" hidden></div>\n    <label for=\"name\">Product name</label>\n    <div class=\"name-row\">\n      <input id=\"name\" placeholder=\"Product name\" autocomplete=\"off\">\n      <button class=\"btn mic\" id=\"micBtn\" type=\"button\" onclick=\"toggleMic()\" aria-label=\"Speak product name\">🎤</button>\n    </div>\n    <div id=\"micNote\" class=\"mic-note\" hidden></div>\n    <button class=\"btn ocr\" id=\"ocrBtn\" onclick=\"toggleOcr()\">📷 Read name from label</button>\n    <div class=\"ocrbox\" id=\"ocrBox\"><div style=\"font-size:14px;font-weight:800;margin-bottom:4px\">Point the camera at the product name</div>Fit the name inside the blue box. Tap <b>Done</b> when it looks right.<button class=\"btn cap\" onclick=\"ocrCapture()\">📸 Capture name now</button><div id=\"ocrSt\" style=\"margin-top:6px;opacity:.85\"></div></div>\n    <div id=\"lastCount\" class=\"last-count\" hidden></div>\n    <div id=\"lookupNote\" class=\"lookup-note\" hidden></div>\n    <p class=\"qty-note\">Count items, not cartons. A carton of 10 = 10.</p>\n    <div class=\"row qty-row\">\n      <div><label for=\"shelf\" id=\"shelfLabel\">Shelf qty</label><input id=\"shelf\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" placeholder=\"0\"></div>\n      <div><label for=\"stock\" id=\"stockLabel\">Stock qty</label><input id=\"stock\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" placeholder=\"0\"></div>\n      <div><label for=\"order\" id=\"orderLabel\">Order qty</label><input id=\"order\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" placeholder=\"0\"></div>\n    </div>\n    <label for=\"comment\">Comment (optional)</label>\n    <input id=\"comment\" placeholder=\"Optional\">\n    <button class=\"btn save\" onclick=\"save()\">Save ✓</button>\n    <button class=\"btn reset\" onclick=\"resetScan()\">↺ Reset scan</button>\n    <div id=\"st\"></div>\n  </div>\n</section>\n\n";
+  var html = "\n\n<section id=\"p1\" class=\"page on\">\n  <div class=\"brand\"><span class=\"badge\">Varsa Group</span><span class=\"brandname\">Inventory Count</span></div>\n  <div class=\"logo\">📦</div>\n  <h1>Inventory Count</h1>\n  <p>Pick the store you are counting for, enter your name, then scan each product's barcode to the inventory sheet.</p>\n  <label>Which store are you counting for?</label>\n  <div class=\"count-stores\" role=\"group\" aria-label=\"Store\">\n    <button type=\"button\" class=\"btn count-store chevron\" id=\"storeChevron\" data-store=\"Chevron\" aria-pressed=\"false\">Thomasville Chevron</button>\n    <button type=\"button\" class=\"btn count-store outrun\" id=\"storeOutrun\" data-store=\"Outrun\" aria-pressed=\"false\">Thomasville Outrun</button>\n  </div>\n  <label for=\"cashier\">Cashier name</label>\n  <input id=\"cashier\" type=\"text\" autocomplete=\"off\" placeholder=\"Your name\">\n  <a class=\"btn reset photo-link\" id=\"photoLink\" href=\"item-photo.html\">📷 Photo an item</a>\n  <a class=\"training-link\" id=\"trainingLink\" href=\"training.html\">Training</a>\n  <div class=\"card\">\n    <ul class=\"steps\">\n      <li><b>1</b><span>Tap the store, then tap <strong>Next</strong> to start counting the inventory.</span></li>\n      <li><b>2</b><span>When your phone asks, tap <strong>Allow</strong> so the camera can scan barcodes.</span></li>\n      <li><b>3</b><span><strong>Step 1:</strong> point the camera at the barcode. You'll hear a beep and the UPC locks. If a pack won't scan, tap <strong>Type UPC instead</strong>. If a product has no barcode, tap <strong>No barcode</strong>.</span></li>\n      <li><b>4</b><span><strong>Step 2:</strong> check the product name, add shelf, stock, and order counts, then tap <strong>Save</strong>.</span></li>\n    </ul>\n  </div>\n  <div id=\"p1st\"></div>\n  <p style=\"text-align:center;margin-top:18px\">👉 Click <strong>Next</strong> to count the inventory</p>\n  <button class=\"btn go\" onclick=\"start()\">Next →</button>\n</section>\n\n<section id=\"p2\" class=\"page\">\n  <div id=\"storeBanner\" class=\"store-banner\" hidden>\n    <div class=\"store-banner-text\" id=\"storeBannerText\"></div>\n    <button type=\"button\" class=\"btn store-change\" onclick=\"changeStore()\">Change store</button>\n  </div>\n  <div class=\"cam\" id=\"cam\"><video id=\"v\" playsinline muted autoplay></video><div class=\"frame\"></div><div class=\"laser\"></div></div>\n  <div id=\"code\">Point the camera at a barcode</div>\n  <div id=\"upc\"></div>\n  <button class=\"btn reset\" id=\"manualBtn\" type=\"button\" onclick=\"toggleManual()\">Type UPC instead</button>\n  <button class=\"btn reset\" id=\"noBarcodeBtn\" type=\"button\" onclick=\"startNoBarcode()\">No barcode</button>\n  <div id=\"manualBox\">\n    <label for=\"manualUpc\">Digits printed under the barcode</label>\n    <input id=\"manualUpc\" inputmode=\"numeric\" autocomplete=\"off\" enterkeyhint=\"done\" placeholder=\"02896223 or 028200009623\">\n    <button class=\"btn save\" type=\"button\" onclick=\"useManual()\">Use this UPC</button>\n  </div>\n  <input id=\"countPhotoInput\" type=\"file\" accept=\"image/*\" capture=\"environment\">\n  <div class=\"card count-card\">\n    <div id=\"noBarcodeNote\" class=\"flag-note\" hidden>NO BARCODE. Take one photo of the product, then enter the count. The manager will make a barcode for it.</div>\n    <div id=\"noBarcodeBox\" class=\"no-barcode-box\" hidden>\n      <button class=\"btn go photo-btn\" id=\"takeCountPhoto\" type=\"button\" onclick=\"takeCountPhoto()\">Take photo</button>\n      <div id=\"countThumbs\" class=\"thumbs\"></div>\n    </div>\n    <div id=\"newItemNote\" class=\"flag-note new-item\" hidden>NEW ITEM. Type the name from the label. A manager will add it to Modisoft.</div>\n    <div id=\"foundName\" class=\"found-name\" hidden></div>\n    <div id=\"retailPrice\" class=\"retail-price\" hidden></div>\n    <label for=\"name\" id=\"nameLabel\">Product name</label>\n    <div class=\"name-row\">\n      <input id=\"name\" placeholder=\"Product name\" autocomplete=\"off\">\n      <button class=\"btn mic\" id=\"micBtn\" type=\"button\" onclick=\"toggleMic()\" aria-label=\"Speak product name\">🎤</button>\n    </div>\n    <div id=\"micNote\" class=\"mic-note\" hidden></div>\n    <button class=\"btn ocr\" id=\"ocrBtn\" onclick=\"toggleOcr()\">📷 Read name from label</button>\n    <div class=\"ocrbox\" id=\"ocrBox\"><div style=\"font-size:14px;font-weight:800;margin-bottom:4px\">Point the camera at the product name</div>Fit the name inside the blue box. Tap <b>Done</b> when it looks right.<button class=\"btn cap\" onclick=\"ocrCapture()\">📸 Capture name now</button><div id=\"ocrSt\" style=\"margin-top:6px;opacity:.85\"></div></div>\n    <button class=\"btn reset\" id=\"optionalPhotoBtn\" type=\"button\" onclick=\"takeCountPhoto()\" hidden>Add a photo (optional)</button>\n    <div id=\"optionalThumbs\" class=\"thumbs\"></div>\n    <div id=\"lastCount\" class=\"last-count\" hidden></div>\n    <div id=\"lookupNote\" class=\"lookup-note\" hidden></div>\n    <p class=\"qty-note\">Count items, not cartons. A carton of 10 = 10.</p>\n    <div class=\"row qty-row\">\n      <div><label for=\"shelf\" id=\"shelfLabel\">Shelf qty</label><input id=\"shelf\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" placeholder=\"0\"></div>\n      <div><label for=\"stock\" id=\"stockLabel\">Stock qty</label><input id=\"stock\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" placeholder=\"0\"></div>\n      <div><label for=\"order\" id=\"orderLabel\">Order qty</label><input id=\"order\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\" placeholder=\"0\"></div>\n    </div>\n    <label for=\"comment\" id=\"commentLabel\">Comment (optional)</label>\n    <input id=\"comment\" placeholder=\"Optional\">\n    <button class=\"btn save\" onclick=\"save()\">Save ✓</button>\n    <button class=\"btn reset\" onclick=\"resetScan()\">↺ Reset scan</button>\n    <div id=\"st\"></div>\n  </div>\n</section>\n\n";
   document.body.insertAdjacentHTML('afterbegin', html);
 })();
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzBJ1M9Cu3l9e_PhcxyTLBwOdkX5-cwsnXQ-Z8P-ZX9c_gDtYJ0LoM-pIS6VtvDzL0/exec';
@@ -87,8 +87,9 @@ function pump(gen){if(gen!==scanGen||code)return;const v=$('v');
   if(v.videoWidth){readFrame(v,gen).then(()=>{if(gen===scanGen&&!code)scanTimer=setTimeout(()=>pump(gen),160);});return;}
   scanTimer=setTimeout(()=>pump(gen),120);}
 function scan(){stopScanCamera();if(reader){try{reader.reset();}catch(e){}}
-  code='';scanMiss=0;lookupGen++;resetCurrentUi();clearFoundName();stopMic();$('cam').classList.remove('locked');if($('p2'))$('p2').classList.remove('count-locked');
+  code='';scanMiss=0;lookupGen++;resetCurrentUi();clearFoundName();clearCountPhoto();clearNewItem();clearNoBarcode();stopMic();$('cam').classList.remove('locked');if($('p2')){$('p2').classList.remove('count-locked');$('p2').classList.remove('no-barcode');}
   $('code').innerHTML='Point the camera at a barcode';$('upc').textContent='';
+  if($('manualBtn'))$('manualBtn').hidden=false;if($('noBarcodeBtn'))$('noBarcodeBtn').hidden=false;
   const gen=scanGen;
   openScanCamera().then(stream=>{if(gen!==scanGen){stream.getTracks().forEach(t=>t.stop());return;}
     scanStream=stream;const v=$('v');v.playsInline=true;v.srcObject=stream;return v.play();
@@ -217,6 +218,64 @@ function stopOcr(){ocrOn=false;ocrRun++;if(ocrStream){ocrStream.getTracks().forE
   $('ocrBtn').textContent='📷 Read name from label';$('ocrBox').style.display='none';$('cam').classList.remove('ocring');if(code){$('cam').classList.add('locked');$('code').innerHTML='<span class="pill">✓ UPC LOCKED</span> Confirm the name and tap Submit';}$('name').focus();}
 function clearFields(){['name','shelf','stock','order','comment'].forEach(f=>{if($(f))$(f).value='';});resetCurrentUi();clearFoundName();}
 function resetScan(){if(ocrOn)stopOcr();stopMic();if(reader){try{reader.reset();}catch(e){}}lookupGen++;clearFields();$('st').textContent='';$('manualUpc').value='';scan();}
+var noBarcodeOn=false,newItemOn=false,countPhoto=null,countPhotoId='';
+const COUNT_PHOTO_SIDE=1280,COUNT_PHOTO_QUALITY=0.7;
+function newCountId(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID().replace(/-/g,'');
+  var text='';for(var i=0;i<32;i++)text+=Math.floor(Math.random()*16).toString(16);return text;}
+function clearCountPhoto(){countPhoto=null;countPhotoId='';
+  if($('countThumbs'))$('countThumbs').innerHTML='';if($('optionalThumbs'))$('optionalThumbs').innerHTML='';
+  if($('countPhotoInput'))$('countPhotoInput').value='';
+  if($('takeCountPhoto'))$('takeCountPhoto').hidden=false;if($('optionalPhotoBtn'))$('optionalPhotoBtn').textContent='Add a photo (optional)';}
+function renderCountPhoto(){var box=noBarcodeOn?$('countThumbs'):$('optionalThumbs');if(!box)return;box.innerHTML='';
+  if(!countPhoto){if($('takeCountPhoto'))$('takeCountPhoto').hidden=false;return;}
+  var wrap=document.createElement('div');wrap.className='thumb';
+  var img=document.createElement('img');img.src=countPhoto.dataUrl;img.alt='Product photo';
+  var remove=document.createElement('button');remove.type='button';remove.className='thumb-x';remove.setAttribute('aria-label','Remove photo');remove.textContent='×';
+  remove.addEventListener('click',function(){clearCountPhoto();renderCountPhoto();});
+  wrap.appendChild(img);wrap.appendChild(remove);box.appendChild(wrap);
+  if($('takeCountPhoto'))$('takeCountPhoto').hidden=true;
+  if($('optionalPhotoBtn')&&!noBarcodeOn)$('optionalPhotoBtn').textContent='Retake photo';}
+function compressCountFile(file){return new Promise(function(resolve,reject){
+  if(!file||(file.type&&!/^image\//.test(file.type))){reject(new Error('image'));return;}
+  var url=URL.createObjectURL(file);var image=new Image();
+  image.onload=function(){URL.revokeObjectURL(url);
+    var scale=Math.min(1,COUNT_PHOTO_SIDE/Math.max(image.width,image.height,1));
+    var canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    var dataUrl=canvas.toDataURL('image/jpeg',COUNT_PHOTO_QUALITY);
+    resolve({dataUrl:dataUrl,data:dataUrl.split(',')[1]||''});};
+  image.onerror=function(){URL.revokeObjectURL(url);reject(new Error('image'));};
+  image.src=url;});}
+function takeCountPhoto(){if($('countPhotoInput'))$('countPhotoInput').click();}
+function onCountPhotoFile(file){if(!file)return;if($('st'))$('st').textContent='Preparing photo…';
+  compressCountFile(file).then(function(photo){countPhoto=photo;if(!countPhotoId)countPhotoId=newCountId();renderCountPhoto();if($('st'))$('st').textContent='';if($('countPhotoInput'))$('countPhotoInput').value='';})
+  .catch(function(){if($('st'))$('st').textContent='Could not read that photo. Take it again.';});}
+function clearNoBarcode(){noBarcodeOn=false;
+  if($('noBarcodeNote'))$('noBarcodeNote').hidden=true;if($('noBarcodeBox'))$('noBarcodeBox').hidden=true;
+  if($('nameLabel'))$('nameLabel').textContent='Product name';if($('name'))$('name').placeholder='Product name';
+  if($('commentLabel'))$('commentLabel').hidden=false;if($('comment'))$('comment').hidden=false;
+  if($('p2'))$('p2').classList.remove('no-barcode');}
+function startNoBarcode(){if(ocrOn)stopOcr();stopScanCamera();if(reader){try{reader.reset();}catch(e){}}
+  lookupGen++;clearFields();clearNewItem();noBarcodeOn=true;code='NO BARCODE';scanT=performance.now();
+  if($('p2')){$('p2').classList.add('count-locked');$('p2').classList.add('no-barcode');}
+  if($('cam'))$('cam').classList.add('locked');
+  if($('code'))$('code').innerHTML='<span class="pill no-barcode-pill">NO BARCODE</span>';
+  if($('upc'))$('upc').textContent='';
+  if($('manualBtn'))$('manualBtn').hidden=true;if($('noBarcodeBtn'))$('noBarcodeBtn').hidden=true;
+  if($('manualBox'))$('manualBox').style.display='none';
+  if($('noBarcodeNote'))$('noBarcodeNote').hidden=false;if($('noBarcodeBox'))$('noBarcodeBox').hidden=false;
+  if($('nameLabel'))$('nameLabel').textContent='Product name (optional)';if($('name'))$('name').placeholder='Name if you know it';
+  if($('ocrBtn'))$('ocrBtn').hidden=false;if($('optionalPhotoBtn'))$('optionalPhotoBtn').hidden=true;
+  if($('commentLabel'))$('commentLabel').hidden=true;if($('comment')){$('comment').hidden=true;$('comment').value='NO BARCODE';}
+  if($('st'))$('st').textContent='';if($('name'))$('name').focus();}
+function clearNewItem(){newItemOn=false;if($('newItemNote'))$('newItemNote').hidden=true;
+  if($('optionalPhotoBtn')&&!noBarcodeOn)$('optionalPhotoBtn').hidden=true;
+  if($('optionalThumbs')&&!noBarcodeOn)$('optionalThumbs').innerHTML='';}
+function markNewItem(){if(noBarcodeOn)return;newItemOn=true;
+  if($('newItemNote'))$('newItemNote').hidden=false;
+  if($('optionalPhotoBtn'))$('optionalPhotoBtn').hidden=false;
+  if($('comment')&&!String($('comment').value||'').trim())$('comment').value='NEW ITEM';}
 function hasQty(v){return String(v==null?'':v).trim()!=='';}
 function qtyNumber(v){if(!hasQty(v))return null;const n=Number(String(v).trim());return isFinite(n)&&Math.floor(n)===n&&n>=0?n:null;}
 function isLastScanPayload(data){return !!(data&&data.ok&&(data.lastScan===true||data.current===true));}
@@ -247,7 +306,7 @@ function countJsonp(url){return new Promise(function(resolve,reject){
   script.onerror=function(){cleanup();reject(new Error('jsonp'));};
   (document.head||document.body||document.documentElement).appendChild(script);});}
 function lookupPreviousScan(){resetCurrentUi();
-  const scanned=code,store=STORE_LABEL,gen=++lookupGen;if(!scanned||!store)return;
+  const scanned=code,store=STORE_LABEL,gen=++lookupGen;if(!scanned||!store||noBarcodeOn)return;
   showLookupNote('Checking the last count…');
   countJsonp(SHEET_URL+'?action=lastScan&store='+encodeURIComponent(store)+'&code='+encodeURIComponent(scanned))
   .then(function(data){if(gen!==lookupGen||code!==scanned)return;
@@ -256,7 +315,7 @@ function lookupPreviousScan(){resetCurrentUi();
   .catch(function(){if(gen!==lookupGen||code!==scanned)return;
     showLookupNote('Could not check the last count. You can still save this item.');});}
 var productIndex=null,nameEdited=false,micRec=null,micOn=false;
-function clearFoundName(){nameEdited=false;if($('foundName')){$('foundName').hidden=true;$('foundName').textContent='';}if($('retailPrice')){$('retailPrice').hidden=true;$('retailPrice').textContent='';}if($('name'))$('name').classList.remove('found');}
+function clearFoundName(){nameEdited=false;if($('foundName')){$('foundName').hidden=true;$('foundName').textContent='';}if($('retailPrice')){$('retailPrice').hidden=true;$('retailPrice').textContent='';}if($('name'))$('name').classList.remove('found');clearNewItem();}
 function showFoundName(name){if($('foundName')){$('foundName').hidden=!name;$('foundName').textContent=name?'Found in Modisoft: '+name:'';}if($('name')&&name)$('name').classList.add('found');}
 function showRetailPrice(item){var el=$('retailPrice');if(!el)return;
   if(!item||!window.ProductCatalog){el.hidden=true;el.textContent='';return;}
@@ -265,8 +324,8 @@ function showRetailPrice(item){var el=$('retailPrice');if(!el)return;
   el.textContent=price==null?'No price at this store':'Retail: '+ProductCatalog.formatPrice(price);}
 function fillProductName(info){var scanned=code;nameEdited=false;
   function apply(index){if(code!==scanned)return;var item=window.ProductCatalog?ProductCatalog.lookupItemInfo(index,info):null;var name=item?item.name:'';
-    if(name){if($('name')&&!nameEdited)$('name').value=name;showFoundName(name);showRetailPrice(item);if($('ocrBtn'))$('ocrBtn').hidden=true;}
-    else{if($('name')&&!nameEdited)$('name').value='';clearFoundName();if($('ocrBtn'))$('ocrBtn').hidden=false;if($('name'))$('name').focus();}}
+    if(name){if($('name')&&!nameEdited)$('name').value=name;showFoundName(name);showRetailPrice(item);if($('ocrBtn'))$('ocrBtn').hidden=true;clearNewItem();}
+    else{if($('name')&&!nameEdited)$('name').value='';clearFoundName();if($('ocrBtn'))$('ocrBtn').hidden=false;if(index)markNewItem();if($('name'))$('name').focus();}}
   if(productIndex){apply(productIndex);return;}
   if(!window.ProductCatalog){apply(null);return;}
   ProductCatalog.loadCatalog().then(function(index){productIndex=index;apply(index);}).catch(function(){apply(null);});}
@@ -289,17 +348,33 @@ function storeFromQuery(){var search='';
   try{search=String((window.location&&window.location.search)||'');}catch(e){search='';}
   var m=search.match(/[?&]store=([^&]*)/i);if(!m)return '';
   try{return decodeURIComponent(m[1].replace(/\+/g,' '));}catch(e){return m[1];}}
-function save(){if(!code){$('st').textContent='⚠️ Scan a barcode first';return;}
-  if(!$('name').value.trim()){$('st').textContent='⚠️ Type the product name';$('name').focus();return;}
+function save(){if(noBarcodeOn){if(!countPhoto){$('st').textContent='Take one photo of the product';return;}}
+  else if(!code){$('st').textContent='⚠️ Scan a barcode first';return;}
+  if(!noBarcodeOn&&!$('name').value.trim()){$('st').textContent='⚠️ Type the product name';$('name').focus();return;}
   const shelfRaw=$('shelf').value,stockRaw=$('stock').value,orderRaw=$('order')?$('order').value:'';
   if(!hasQty(shelfRaw)&&!hasQty(stockRaw)&&!hasQty(orderRaw)){$('st').textContent='Enter shelf, stock, or order quantity before saving';$('shelf').focus();return;}
   if((hasQty(shelfRaw)&&qtyNumber(shelfRaw)==null)||(hasQty(stockRaw)&&qtyNumber(stockRaw)==null)||(hasQty(orderRaw)&&qtyNumber(orderRaw)==null)){$('st').textContent='⚠️ Use a whole number, 0 or more';$('shelf').focus();return;}
   if(!STORE_LABEL){$('st').textContent='⚠️ Pick a store first';return;}
-  const it={code,name:$('name').value.trim(),shelf:hasQty(shelfRaw)?qtyNumber(shelfRaw):'',stock:hasQty(stockRaw)?qtyNumber(stockRaw):'',order:hasQty(orderRaw)?qtyNumber(orderRaw):'',comment:$('comment').value,store:STORE_LABEL,cashier:cashierName()};
+  var comment=$('comment')&&!$('comment').hidden?$('comment').value:'';
+  if(noBarcodeOn)comment=comment&&comment.indexOf('NO BARCODE')>=0?comment:'NO BARCODE';
+  else if(newItemOn&&String(comment).indexOf('NEW ITEM')<0)comment=comment?('NEW ITEM. '+comment):'NEW ITEM';
+  const it={code:noBarcodeOn?'NO BARCODE':code,name:$('name').value.trim(),shelf:hasQty(shelfRaw)?qtyNumber(shelfRaw):'',stock:hasQty(stockRaw)?qtyNumber(stockRaw):'',order:hasQty(orderRaw)?qtyNumber(orderRaw):'',comment:comment,store:STORE_LABEL,cashier:cashierName()};
+  if(noBarcodeOn){it.noBarcode=true;it.flag='NO BARCODE';it.id=countPhotoId||newCountId();it.photo=countPhoto.data;it.kind='count';}
+  else if(newItemOn){it.flag='NEW ITEM';if(countPhoto){it.photo=countPhoto.data;it.id=countPhotoId||newCountId();it.kind='count';}}
   $('st').textContent='Saving...';const t0=performance.now(),s0=scanT;
+  var savedLabel=noBarcodeOn?(it.name||'NO BARCODE'):it.code;
+  function finishSave(){const t1=performance.now(),req=Math.round(t1-t0),tot=Math.round(t1-s0);
+    $('st').textContent='✅ Saved '+savedLabel+' in '+req+' ms (scan to saved: '+(tot/1000).toFixed(1)+' s)';console.log('Sheet save',{requestMs:req,scanToSavedMs:tot});}
+  if(it.photo||it.noBarcode){
+    fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(it)})
+    .then(function(res){return res.text().then(function(text){try{return JSON.parse(text);}catch(e){return {ok:true};}});})
+    .catch(function(){return fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(it)}).then(function(){return {ok:true,opaque:true};});})
+    .then(function(result){if(result&&result.ok===false){$('st').textContent='❌ Save failed. Check internet and try again.';return;}
+      finishSave();if(ocrOn)stopOcr();lookupGen++;clearFields();scan();})
+    .catch(function(){$('st').textContent='❌ Save failed. Check internet and try again.';});
+    return;}
   fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(it)})
-  .then(()=>{const t1=performance.now(),req=Math.round(t1-t0),tot=Math.round(t1-s0);
-    $('st').textContent='✅ Saved '+it.code+' in '+req+' ms (scan to saved: '+(tot/1000).toFixed(1)+' s)';console.log('Sheet save',{requestMs:req,scanToSavedMs:tot});})
+  .then(()=>{finishSave();})
   .catch(()=>{$('st').textContent='❌ Save failed. Check internet and try again.';});
   if(ocrOn)stopOcr();lookupGen++;clearFields();scan();}
 var CASHIER_KEY='barcodeScannerCashier';
@@ -340,3 +415,4 @@ $('cashier').addEventListener('change',rememberCashier);
 $('name').addEventListener('keydown',e=>{if(e.key==='Enter')save();});
 $('manualUpc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();useManual();}});
 $('name').addEventListener('input',()=>{nameEdited=true;if(ocrOn)ocrUserEdit=true;});
+if($('countPhotoInput'))$('countPhotoInput').addEventListener('change',function(){onCountPhotoFile(this.files&&this.files[0]);});

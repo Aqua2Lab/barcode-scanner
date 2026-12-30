@@ -37,57 +37,69 @@
       alt: 'Type UPC instead box with the digits under the barcode'
     },
     {
+      title: 'No barcode or damaged barcode',
+      text: 'If a product has no barcode, tap No barcode, take one photo of the product, and enter the count. The manager will make a barcode for it.',
+      image: 'training/step-07.png',
+      alt: 'No barcode screen with a required product photo and count boxes'
+    },
+    {
       title: 'Check the item',
       text: 'Found in Modisoft shows the product name from the store list. Retail is the price for this store. Check that the name and price match the item in your hand.',
-      image: 'training/step-07.png',
+      image: 'training/step-08.png',
       alt: 'Found in Modisoft name and retail price'
     },
     {
       title: 'Product name',
       text: 'If the name is wrong, edit the product name box. You can also tap the mic and say the name. Whatever is in the box is what gets saved. If no name is found, you must enter one.',
-      image: 'training/step-08.png',
+      image: 'training/step-09.png',
       alt: 'Product name box and microphone button'
     },
     {
       title: 'Read the label',
       text: 'Read name from label is optional. It shows when no name was found. Point the camera at the product name, then tap Done when the name looks right. You can skip this and type the name yourself.',
-      image: 'training/step-09.png',
+      image: 'training/step-10.png',
       alt: 'Read name from label screen'
+    },
+    {
+      title: 'New or unknown product',
+      text: 'If the UPC is not in the store list, it is a new product. Count it anyway. Type the name from the label, or use Read name from label. The row is marked NEW ITEM so a manager can add it to Modisoft. A photo is optional.',
+      image: 'training/step-11.png',
+      alt: 'NEW ITEM flag after scanning a UPC that is not in the store list'
     },
     {
       title: 'Enter the quantities',
       text: 'Shelf qty is what is on the shelf or display. Stock qty is the back stock. Order qty is how many to order. Count items, not cartons. A carton of 10 counts as 10.',
-      image: 'training/step-10.png',
+      image: 'training/step-12.png',
       alt: 'Shelf, stock, and order quantity boxes'
     },
     {
       title: 'Item already counted',
       text: 'If this item was counted before, you will see Last count with a name and time. The boxes fill with those numbers. Change them to what is there now. Enter the full current number, not just the extra amount, then tap Save.',
-      image: 'training/step-11.png',
+      image: 'training/step-13.png',
       alt: 'Last count by Maya with quantities already filled in'
     },
     {
       title: 'Save the count',
       text: 'A comment is optional. Tap Save. A green check message means the count was saved. The form then clears so you can scan the next item.',
-      image: 'training/step-12.png',
+      image: 'training/step-14.png',
       alt: 'Optional comment and Save button'
     },
     {
       title: 'Next item',
       text: 'If you scanned the wrong item, tap Reset scan. The camera starts again. Then scan the next item.',
-      image: 'training/step-13.png',
+      image: 'training/step-15.png',
       alt: 'Camera ready again and Reset scan button'
     },
     {
       title: 'Check the store',
       text: 'The red line at the top shows which store you are counting. Tap Change store if it is wrong. Always check that you are counting the right store.',
-      image: 'training/step-14.png',
+      image: 'training/step-16.png',
       alt: 'Red store line and Change store button'
     },
     {
       title: 'Good habits',
       text: 'Use good light and hold the phone steady. Count carefully. Each save makes one row for that item.',
-      image: 'training/step-15.png',
+      image: 'training/step-17.png',
       alt: 'Camera ready to scan the next barcode'
     }
   ];
@@ -152,6 +164,18 @@
       choices: ['Only the retail price', 'The green saved message, then the red store line before the next item', 'That the camera stays locked forever', 'That the comment is required'],
       answer: 1,
       explain: 'A green check means the count was saved. A comment is optional. Tap Reset scan to scan the next item. Always check the red store line, and use good light.'
+    },
+    {
+      q: 'A product has no barcode, or the digits are too damaged to read. What do you do?',
+      choices: ['Skip the item', 'Tap No barcode, take one photo of the product, and enter the count', 'Guess a barcode from another pack', 'Save with no photo'],
+      answer: 1,
+      explain: 'Tap No barcode, take one photo of the product, and enter the count. The manager will make a barcode for it.'
+    },
+    {
+      q: 'The UPC is not in the store list. What should you do?',
+      choices: ['Skip the item', 'Count it, type the name from the label, and save. The row is marked NEW ITEM', 'Change the retail price', 'Use a different store'],
+      answer: 1,
+      explain: 'Count the new product. Type the name from the label. The row is marked NEW ITEM so a manager can add it to Modisoft.'
     }
   ];
 
@@ -377,18 +401,18 @@
   }
 
   function scoreLine() {
-    var passed = state.score >= 8;
-    return state.name + ', you scored ' + state.score + ' out of 10. ' + (passed ? 'You passed.' : 'Please review the steps and try again.');
+    var passed = state.score >= 10;
+    return state.name + ', you scored ' + state.score + ' out of 12. ' + (passed ? 'You passed.' : 'Please review the steps and try again.');
   }
 
   function scoreView() {
-    var passed = state.score >= 8;
+    var passed = state.score >= 10;
     var node = el(
       '<section class="card">' +
         '<h1>Training score</h1>' +
         '<p class="note" id="scoreName">' + state.name + '</p>' +
-        '<p class="score" id="scoreLine">You scored ' + state.score + '/10</p>' +
-        '<p class="' + (passed ? 'pass' : 'fail') + '">' + (passed ? 'Passed. You got 8 or more.' : 'Not yet. You need 8 or more to pass.') + '</p>' +
+        '<p class="score" id="scoreLine">You scored ' + state.score + '/12</p>' +
+        '<p class="' + (passed ? 'pass' : 'fail') + '">' + (passed ? 'Passed. You got 10 or more.' : 'Not yet. You need 10 or more to pass.') + '</p>' +
         '<p>Take a screenshot of this screen for your manager. Scores stay on this phone and are not sent anywhere.</p>' +
         '<button class="start" id="retakeBtn" type="button" style="width:100%">Retake</button>' +
         '<button class="ghost" id="reviewBtn" type="button" style="width:100%">Review the steps</button>' +

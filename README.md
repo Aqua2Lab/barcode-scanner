@@ -4,7 +4,9 @@ Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty, o
 
 Open `index.html` in Chrome/Edge, or the GitHub Pages link, and allow the camera. Cashiers can open `training.html` from the Training link on the first page. The first page asks which Varsa Group store you are counting for: **Thomasville Chevron** or **Thomasville Outrun**. After you pick a store, a small red line at the top says which store you are counting for. `outrun.html` redirects to `./?store=outrun` and that link selects Thomasville Outrun.
 
-When a barcode is scanned or typed, the page looks up `products.json` and fills in the product name. It also shows the retail price for the selected store, such as `Retail: $7.49`. If that store has no price, the page says `No price at this store` and does not show the other store's price. The match tries the exact code, then the same code with or without leading zeros, with or without the check digit, and UPC-E expanded to UPC-A. The name stays editable. The mic button uses the phone's speech-to-text to replace the name. If the code is not in the list, the name box stays empty and a name is required. `products.json` is loaded once and cached in the browser.
+When a barcode is scanned or typed, the page looks up `products.json` and fills in the product name. It also shows the retail price for the selected store, such as `Retail: $7.49`. If that store has no price, the page says `No price at this store` and does not show the other store's price. The match tries the exact code, then the same code with or without leading zeros, with or without the check digit, and UPC-E expanded to UPC-A. The name stays editable. The mic button uses the phone's speech-to-text to replace the name. If the code is not in the list, the name box stays empty, a name is required, and the row is marked **NEW ITEM** so a manager can add it to Modisoft. A photo is optional for a new item. `products.json` is loaded once and cached in the browser.
+
+If a product has no barcode, or the digits are too damaged to read, tap **No barcode**. Take one photo of the product, then enter the count. The product name is optional. The photo is required. The manager will make a barcode for that item later. These rows are listed on the **No Barcode** tab in the **Barcode Scanner Inventory** spreadsheet, with the date, photo link, name if given, shelf/stock/order count, store, and cashier. The same save also writes a count-sheet row flagged **NO BARCODE**, with the photo link.
 
 ### Rebuild products.json
 
@@ -19,9 +21,9 @@ Only scan codes with 4 to 14 digits are kept. If both books have the same code w
 
 If that barcode was already saved for the **same store**, the page fills Shelf Qty, Stock Qty, and Order Qty with the latest saved numbers and shows a line such as `Last count: Maya, 12/29 1:45 PM`. The cashier edits those numbers to the correct current quantities and saves. The new row stores the full quantities, not an addition. The latest row for a barcode and store is the current count. A **Current Count** tab keeps one row per barcode and store. The same barcode at the other store is a separate count.
 
-The count sheet columns after a fresh start are: Timestamp, Barcode, Product, Shelf Qty, Stock Qty, Order Qty, Comment, Store, Cashier. The **Current Count** tab columns are: Barcode, Product, Store, Shelf Qty, Stock Qty, Order Qty, Last Cashier, Last Updated.
+The count sheet columns after a fresh start are: Timestamp, Barcode, Product, Shelf Qty, Stock Qty, Order Qty, Comment, Store, Cashier, Flag, Photo Link. The **Current Count** tab columns are: Barcode, Product, Store, Shelf Qty, Stock Qty, Order Qty, Last Cashier, Last Updated. The **No Barcode** tab columns are: Timestamp, Photo Link, Product, Shelf Qty, Stock Qty, Order Qty, Store, Cashier, Entry ID, Flag.
 
-GitHub Pages publishes the phone page when `main` updates. The Google Sheet only changes after `Code.gs` is pasted into the Apps Script project and the **same** web app deployment is updated. Until that deploy, the new page still saves scans. If the old script cannot return the last count, the quantity boxes stay empty and the cashier can still save.
+GitHub Pages publishes the phone page when `main` updates. The Google Sheet only changes after `Code.gs` is pasted into the Apps Script project and the **same** web app deployment is updated. Until that deploy, the new page still saves scans. If the old script cannot return the last count, the quantity boxes stay empty and the cashier can still save. No-barcode photos and the **No Barcode** tab need the new script. After you deploy, open the spreadsheet and use the **No Barcode** tab as the list of items that still need a barcode.
 
 ### Back up the count sheet and start fresh (one time)
 
@@ -30,14 +32,14 @@ Do this from the Apps Script editor. Do not add a call to `backupAndReset` in `d
 1. Open the **Barcode Scanner Inventory** spreadsheet.
 2. Open **Extensions → Apps Script**.
 3. Replace the contents of `Code.gs` with the full file `Code.gs` from this repo. Save.
-4. In the editor toolbar, choose the function **backupAndReset** and click **Run**. Authorize if Google asks. This copies the current first tab (the count sheet) to a new tab named like `Backup 2026-12-29`, with every row and header copied exactly. It then clears the count sheet and writes the new headers, including **Order Qty**. It also clears the **Current Count** tab. It does not change the **Item Photos** tab. If **Current Count** ever drifts from the count sheet, run **rebuildCurrentCount** once from the editor.
+4. In the editor toolbar, choose the function **backupAndReset** and click **Run**. Authorize if Google asks. This copies the current first tab (the count sheet) to a new tab named like `Backup 2026-12-29`, with every row and header copied exactly. It then clears the count sheet and writes the new headers, including **Order Qty**, **Flag**, and **Photo Link**. It also clears the **Current Count** tab. It does not change the **Item Photos** tab or the **No Barcode** tab. If **Current Count** ever drifts from the count sheet, run **rebuildCurrentCount** once from the editor.
 5. **Deploy → Manage deployments**. Edit the existing web app deployment (the one whose URL is already in `app.js`: `AKfycbzBJ1M9Cu3l9e_PhcxyTLBwOdkX5-cwsnXQ-Z8P-ZX9c_gDtYJ0LoM-pIS6VtvDzL0`). Choose **New version**. Do not create a second deployment, or the scanner URL will change.
    - Execute as: **Me**
    - Who has access: **Anyone**
 6. Open the `/exec` URL once. It should say `Barcode Scanner Inventory endpoint is running.`
 7. Scan one item, then scan the same barcode again for that store. The second scan should show the earlier cashier and quantities, and ask for additional amounts.
 
-If `backupAndReset` is skipped and the new script is deployed on the old sheet, existing rows stay where they are and **Order Qty** is appended after the last used header so Comment, Store, and Cashier do not shift.
+If `backupAndReset` is skipped and the new script is deployed on the old sheet, existing rows stay where they are and **Order Qty**, **Flag**, and **Photo Link** are appended after the last used header so Comment, Store, and Cashier do not shift.
 
 ## Item photos
 
