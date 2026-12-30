@@ -2,7 +2,7 @@
 
 Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty, order qty and comment, then Save. Each save adds a timestamped row (newest on top) to a Google Sheet through an Apps Script web app (`Code.gs`).
 
-Open `index.html` in Chrome/Edge, or the GitHub Pages link, and allow the camera. The first page asks which Varsa Group store you are counting for: **Thomasville Chevron** or **Thomasville Outrun**. After you pick a store, a small red line at the top says which store you are counting for. `outrun.html` redirects to `./?store=outrun` and that link selects Thomasville Outrun.
+Open `index.html` in Chrome/Edge, or the GitHub Pages link, and allow the camera. Cashiers can open `training.html` from the Training link on the first page. The first page asks which Varsa Group store you are counting for: **Thomasville Chevron** or **Thomasville Outrun**. After you pick a store, a small red line at the top says which store you are counting for. `outrun.html` redirects to `./?store=outrun` and that link selects Thomasville Outrun.
 
 When a barcode is scanned or typed, the page looks up `products.json` and fills in the product name. It also shows the retail price for the selected store, such as `Retail: $7.49`. If that store has no price, the page says `No price at this store` and does not show the other store's price. The match tries the exact code, then the same code with or without leading zeros, with or without the check digit, and UPC-E expanded to UPC-A. The name stays editable. The mic button uses the phone's speech-to-text to replace the name. If the code is not in the list, the name box stays empty and a name is required. `products.json` is loaded once and cached in the browser.
 

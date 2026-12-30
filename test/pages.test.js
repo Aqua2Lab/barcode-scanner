@@ -149,6 +149,8 @@ assert.ok(html.includes('id="storeBanner"'));
 assert.ok(html.includes('Change store'));
 assert.ok(html.includes('href="item-photo.html"'));
 assert.ok(html.includes('Photo an item'));
+assert.ok(html.includes('href="training.html"'));
+assert.ok(html.includes('>Training</a>'));
 assert.ok(!html.includes('Sunshine'));
 assert.ok(app.includes('You are counting for Thomasville Chevron'));
 assert.ok(app.includes('You are counting for Thomasville Outrun'));

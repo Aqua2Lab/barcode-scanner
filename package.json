@@ -4,7 +4,7 @@
   "description": "Simple camera barcode scanner. Scan, enter product name, shelf qty, stock qty, order qty and comment, then Save. Each save adds a timestamped row (newest on top) to a Google Sheet through an Apps Script web app (`Code.gs`).",
   "private": true,
   "scripts": {
-    "test": "node test/decode.test.js && node test/pages.test.js && node test/count.test.js && node test/products.test.js && node test/ach.test.js && node test/onboarding.test.js && node test/item-photo.test.js"
+    "test": "node test/decode.test.js && node test/pages.test.js && node test/count.test.js && node test/products.test.js && node test/ach.test.js && node test/onboarding.test.js && node test/item-photo.test.js && node test/training.test.js"
   },
   "repository": {
     "type": "git",
