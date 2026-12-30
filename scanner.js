@@ -5,9 +5,11 @@
 // away, and UPCEANReader.decodeRow then looks for an EAN end guard instead of
 // the UPC-E end guard. A clean UPC-E image therefore never decodes, which is
 // why short pack codes such as 02896223 fail even with TRY_HARDER set.
-// UPC-A, EAN-13, EAN-8 and Code 128 go through ZXing. UPC-E is decoded here,
+// UPC-A, EAN-13 and EAN-8 go through ZXing. UPC-E is decoded here,
 // on the same binarized rows, and expanded to the 12-digit UPC-A that the
-// store POS stores.
+// store POS stores. Camera reads must be a retail GTIN with a valid check
+// digit. Manual typing stays in interpretManual and can still accept other
+// Modisoft codes.
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -83,31 +85,97 @@
     return { upce: ns + x + cds, upca: body + cds, valid: given == null || given === cds };
   }
 
+  function retailHit(code, format, raw, upce, upca) {
+    return { code: code, upce: upce || null, upca: upca || null, format: format, raw: raw };
+  }
+
+  // Camera / detector path. Accept only UPC-A, UPC-E, EAN-13 and EAN-8 with a
+  // valid GTIN check digit. Partial 6-digit reads, Code 128, and bad checksums
+  // return null so a glossy misread cannot lock the form.
   function normalizeBarcode(text, format) {
     var raw = String(text == null ? '' : text).trim();
     if (!raw) return null;
     var fmt = String(format == null ? '' : format).toLowerCase().replace(/-/g, '_');
     var digits = raw.replace(/\D/g, '');
     var ex;
+    if (!digits) return null;
+    if (fmt === 'code_128' || fmt === '4' || fmt === 'code_39' || fmt === 'code_93' || fmt === 'itf' || fmt === 'codabar' || fmt === 'qr_code' || fmt === 'data_matrix' || fmt === 'pdf417' || fmt === 'aztec') {
+      return null;
+    }
     if (fmt === 'upc_e' || fmt === '15') {
-      ex = expandUpcE(digits);
-      if (ex && ex.valid) return { code: ex.upca, upce: ex.upce, upca: ex.upca, format: 'UPC_E', raw: raw };
-      // Some native detectors already return the expanded 12-digit UPC-A.
-      if (digits.length === 12 && checksumOk(digits)) return { code: digits, upce: null, upca: digits, format: 'UPC_A', raw: raw };
-      if (digits) return { code: digits, upce: digits, upca: null, format: 'UPC_E', raw: raw };
-    }
-    if ((fmt === 'upc_a' || fmt === '14') && digits.length === 12) {
-      return { code: digits, upce: null, upca: digits, format: 'UPC_A', raw: raw };
-    }
-    if ((fmt === 'ean_13' || fmt === '7') && digits.length === 13) {
-      if (digits.charAt(0) === '0' && checksumOk(digits)) {
-        return { code: digits.slice(1), upce: null, upca: digits.slice(1), format: 'UPC_A', raw: raw };
+      // Native UPC-E is 7 or 8 digits. A 6-digit camera read is a partial scan.
+      if (digits.length === 7 || digits.length === 8) {
+        ex = expandUpcE(digits);
+        if (ex && ex.valid && (digits.length === 7 || digits.charAt(7) === ex.upce.charAt(7))) {
+          return retailHit(ex.upca, 'UPC_E', raw, ex.upce, ex.upca);
+        }
       }
-      return { code: digits, upce: null, upca: null, format: 'EAN_13', raw: raw };
+      // Some native detectors already return the expanded 12-digit UPC-A.
+      if (digits.length === 12 && checksumOk(digits)) return retailHit(digits, 'UPC_A', raw, null, digits);
+      return null;
     }
-    if (fmt === 'ean_8' || fmt === '6') return { code: digits || raw, upce: null, upca: null, format: 'EAN_8', raw: raw };
-    if (fmt === 'code_128' || fmt === '4') return { code: raw, upce: null, upca: null, format: 'CODE_128', raw: raw };
-    return { code: raw, upce: null, upca: null, format: fmt ? fmt.toUpperCase() : 'OTHER', raw: raw };
+    if (fmt === 'upc_a' || fmt === '14') {
+      if (digits.length === 12 && checksumOk(digits)) return retailHit(digits, 'UPC_A', raw, null, digits);
+      return null;
+    }
+    if (fmt === 'ean_13' || fmt === '7') {
+      if (digits.length !== 13 || !checksumOk(digits)) return null;
+      if (digits.charAt(0) === '0') return retailHit(digits.slice(1), 'UPC_A', raw, null, digits.slice(1));
+      return retailHit(digits, 'EAN_13', raw, null, null);
+    }
+    if (fmt === 'ean_8' || fmt === '6') {
+      if (digits.length !== 8) return null;
+      ex = expandUpcE(digits);
+      if (ex && ex.valid) return retailHit(ex.upca, 'UPC_E', raw, ex.upce, ex.upca);
+      if (checksumOk(digits)) return retailHit(digits, 'EAN_8', raw, null, null);
+      return null;
+    }
+    return retailFromDigits(digits, raw);
+  }
+
+  function retailFromDigits(digits, raw) {
+    var ex;
+    if (digits.length === 8) {
+      ex = expandUpcE(digits);
+      if (ex && ex.valid) return retailHit(ex.upca, 'UPC_E', raw, ex.upce, ex.upca);
+      if (checksumOk(digits)) return retailHit(digits, 'EAN_8', raw, null, null);
+      return null;
+    }
+    if (digits.length === 12 && checksumOk(digits)) return retailHit(digits, 'UPC_A', raw, null, digits);
+    if (digits.length === 13 && checksumOk(digits)) {
+      if (digits.charAt(0) === '0') return retailHit(digits.slice(1), 'UPC_A', raw, null, digits.slice(1));
+      return retailHit(digits, 'EAN_13', raw, null, null);
+    }
+    return null;
+  }
+
+  function acceptCameraScan(info) {
+    if (!info) return null;
+    if (typeof info === 'string') return normalizeBarcode(info, '');
+    return normalizeBarcode(info.raw || info.code, info.format);
+  }
+
+  // Lock a camera scan only after the same validated code is seen on
+  // consecutive frames. A miss or a different code resets the streak.
+  function createScanConfirmer(needed) {
+    var need = needed == null ? 2 : needed;
+    var last = null;
+    var count = 0;
+    return {
+      reset: function () { last = null; count = 0; },
+      push: function (info) {
+        var hit = acceptCameraScan(info);
+        if (!hit || !hit.code) { last = null; count = 0; return null; }
+        if (last && last.code === hit.code) {
+          count++;
+          last = hit;
+          return count >= need ? hit : null;
+        }
+        last = hit;
+        count = 1;
+        return need <= 1 ? hit : null;
+      }
+    };
   }
 
   function interpretManual(input) {
@@ -138,7 +206,7 @@
       var F = ZXing.BarcodeFormat;
       // UPC_E is intentionally not asked of this reader. In 0.21.3 that reader
       // never returns a result, and running it on every row just slows the scan.
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.UPC_A, F.EAN_13, F.EAN_8, F.CODE_128]);
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.UPC_A, F.EAN_13, F.EAN_8]);
       hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
       reader.setHints(hints);
       readerCache = { lib: ZXing, reader: reader };
@@ -325,7 +393,7 @@
     var upce, reader, result;
     // UPC-E first. ZXing 0.21.3 never returns one, and its attempt is expensive.
     upce = scanUpcE(ZXing, bitmap);
-    if (upce) return { code: upce.upca, upce: upce.upce, upca: upce.upca, format: 'UPC_E', raw: upce.upce };
+    if (upce) return acceptCameraScan({ code: upce.upca, upce: upce.upce, upca: upce.upca, format: 'UPC_E', raw: upce.upce });
     try {
       reader = zxingReader(ZXing);
       result = reader.decodeWithState(bitmap);
@@ -390,6 +458,8 @@
     expandUpcE: expandUpcE,
     normalizeBarcode: normalizeBarcode,
     interpretManual: interpretManual,
+    acceptCameraScan: acceptCameraScan,
+    createScanConfirmer: createScanConfirmer,
     decodeScanImage: decodeScanImage
   };
 });
