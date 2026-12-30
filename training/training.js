@@ -26,7 +26,7 @@
     },
     {
       title: 'Scan the barcode',
-      text: 'Point the camera at the barcode and hold still. You will hear a beep. UPC LOCKED means the scan worked. The camera pauses while you count this item.',
+      text: 'Point the camera at the barcode and hold still. You will hear a beep. UPC LOCKED means the scan worked. The camera pauses while you count this item. If the page says the code is not in the store list, tap Type UPC instead and type the digits under the barcode.',
       image: 'training/step-05.png',
       alt: 'UPC LOCKED after a successful scan'
     },
@@ -62,7 +62,7 @@
     },
     {
       title: 'New or unknown product',
-      text: 'If the UPC is not in the store list, it is a new product. Count it anyway. Type the name from the label, or use Read name from label. The row is marked NEW ITEM so a manager can add it to Modisoft. A photo is optional.',
+      text: 'If the camera says the code is not in the store list, tap Type UPC instead and type the digits under the barcode. Then count it as a new product. Type the name from the label, or use Read name from label. The row is marked NEW ITEM so a manager can add it to Modisoft. A photo is optional.',
       image: 'training/step-11.png',
       alt: 'NEW ITEM flag after scanning a UPC that is not in the store list'
     },
@@ -173,9 +173,9 @@
     },
     {
       q: 'The UPC is not in the store list. What should you do?',
-      choices: ['Skip the item', 'Count it, type the name from the label, and save. The row is marked NEW ITEM', 'Change the retail price', 'Use a different store'],
+      choices: ['Skip the item', 'Type the UPC, count it, type the name from the label, and save. The row is marked NEW ITEM', 'Change the retail price', 'Use a different store'],
       answer: 1,
-      explain: 'Count the new product. Type the name from the label. The row is marked NEW ITEM so a manager can add it to Modisoft.'
+      explain: 'Tap Type UPC instead and type the digits under the barcode. Then count the new product and type the name from the label. The row is marked NEW ITEM so a manager can add it to Modisoft.'
     }
   ];
 

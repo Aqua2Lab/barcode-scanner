@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var CACHE_NAME = 'count-products-v2';
+  var CACHE_NAME = 'count-products-v3';
   var CACHE_URL = 'products.json';
   var memory = null;
   var loading = null;

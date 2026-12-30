@@ -12,7 +12,14 @@ var STORE_LABEL = 'Chevron';
 })();
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzteYkCdE80LOu22PRxRRRCYgEgg-3gttFxxFGQaDPqK48JC_WNn4_2UMsFis4HKcTZ/exec';
 const $=id=>document.getElementById(id);
-let reader,code="",scanT=0,actx,scanStream=null,scanGen=0,scanTimer=0,scanMiss=0,detectorPromise=null;
+let reader,code="",scanT=0,actx,scanStream=null,scanGen=0,scanTimer=0,scanMiss=0,detectorPromise=null,scanConfirm=null;
+function getScanConfirm(){if(!scanConfirm&&window.ScannerKit&&ScannerKit.createScanConfirmer)scanConfirm=ScannerKit.createScanConfirmer(3);return scanConfirm;}
+function resetScanConfirm(){if(scanConfirm)scanConfirm.reset();}
+function considerCameraHit(info){const confirmer=getScanConfirm();
+  if(!confirmer){if(info&&info.code)lockCode(info);return;}
+  if(!info||!info.code){confirmer.reset();return;}
+  const locked=confirmer.push(info);
+  if(locked)lockCode(locked);}
 const grabCanvas=document.createElement('canvas'),grabCtx=grabCanvas.getContext('2d',{willReadFrequently:true});
 function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=1800;g.gain.setValueAtTime(.25,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.15);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15);}catch(e){} if(navigator.vibrate)navigator.vibrate(80);}
 function start(){if(!cashierName()){$('p1st').textContent='Enter your name first';$('cashier').focus();return;}
@@ -38,7 +45,7 @@ async function openScanCamera(){
   return stream;}
 function ensureDetector(){if(!('BarcodeDetector' in window))return Promise.resolve(null);
   if(!detectorPromise)detectorPromise=(async()=>{try{
-    const want=['upc_e','upc_a','ean_13','ean_8','code_128'];let formats=want;
+    const want=['upc_e','upc_a','ean_13','ean_8'];let formats=want;
     if(BarcodeDetector.getSupportedFormats){const ok=await BarcodeDetector.getSupportedFormats();formats=want.filter(f=>ok.indexOf(f)>=0);}
     if(!formats.length)return null;return new BarcodeDetector({formats});
   }catch(e){return null;}})();
@@ -71,9 +78,9 @@ async function readFrame(v,gen){if(gen!==scanGen||code)return;
   try{const det=await ensureDetector();
     if(gen!==scanGen||code)return;
     if(det){const found=await det.detect(v);
-      if(found&&found.length){const info=ScannerKit.normalizeBarcode(found[0].rawValue,found[0].format);if(info&&info.code){lockCode(info);return;}}}
+      if(found&&found.length){const info=ScannerKit.normalizeBarcode(found[0].rawValue,found[0].format);if(info&&info.code){considerCameraHit(info);return;}}}
   }catch(e){}
-  if(typeof ZXing==='undefined'||!window.ScannerKit)return;
+  if(typeof ZXing==='undefined'||!window.ScannerKit){considerCameraHit(null);return;}
   scanMiss++;
   const sideways=scanMiss%2===0, thorough=scanMiss%4===0;
   let hit=null;
@@ -81,12 +88,12 @@ async function readFrame(v,gen){if(gen!==scanGen||code)return;
     if(!hit&&!thorough&&scanMiss%5===0){const f=fullImage(v);if(f)hit=ScannerKit.decodeScanImage(ZXing,f.data,f.width,f.height,{rotate:true,thorough:false});}
   }catch(e){console.warn('scan',e);}
   if(gen!==scanGen||code)return;
-  if(hit)lockCode(hit);}
+  if(hit)considerCameraHit(hit);else considerCameraHit(null);}
 function pump(gen){if(gen!==scanGen||code)return;const v=$('v');
   if(v.videoWidth){readFrame(v,gen).then(()=>{if(gen===scanGen&&!code)scanTimer=setTimeout(()=>pump(gen),160);});return;}
   scanTimer=setTimeout(()=>pump(gen),120);}
 function scan(){stopScanCamera();if(reader){try{reader.reset();}catch(e){}}
-  code='';scanMiss=0;$('cam').classList.remove('locked');
+  code='';scanMiss=0;resetScanConfirm();$('cam').classList.remove('locked');
   $('code').innerHTML='<b>Step 1 of 2:</b> Point the camera at the barcode';$('upc').textContent='';
   const gen=scanGen;
   openScanCamera().then(stream=>{if(gen!==scanGen){stream.getTracks().forEach(t=>t.stop());return;}

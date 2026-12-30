@@ -165,9 +165,7 @@ async function main() {
 
   const c128 = await barcodePng('code128', 'HELLO123');
   const c128Hit = kit.decodeScanImage(ZXing, c128.data, c128.width, c128.height);
-  assert.ok(c128Hit, 'Code128');
-  assert.strictEqual(c128Hit.format, 'CODE_128');
-  assert.strictEqual(c128Hit.code, 'HELLO123');
+  assert.strictEqual(c128Hit, null, 'camera decode ignores Code 128');
 
   const typed = kit.interpretManual('0 289622 3');
   assert.strictEqual(typed.code, '028200009623');
@@ -188,6 +186,9 @@ async function main() {
   const expandedDetector = kit.normalizeBarcode('028200009623', 'upc_e');
   assert.strictEqual(expandedDetector.format, 'UPC_A');
   assert.strictEqual(expandedDetector.code, '028200009623');
+  assert.strictEqual(kit.normalizeBarcode('HELLO123', 'code_128'), null);
+  assert.strictEqual(kit.normalizeBarcode('02896223'.slice(0, 6), 'upc_e'), null);
+  assert.strictEqual(kit.normalizeBarcode('028200009624', 'upc_a'), null);
 
   const photo = PNG.sync.read(fs.readFileSync(path.join(__dirname, 'fixtures/marlboro-upce.png')));
   const photoHit = kit.decodeScanImage(ZXing, photo.data, photo.width, photo.height, { rotate: true });
