@@ -17,7 +17,7 @@ assert.ok(js.includes('Mute'));
 assert.ok(js.includes('You scored '));
 assert.ok(js.includes('Retake'));
 assert.ok(js.includes('Review the steps'));
-assert.ok(js.includes('score >= 8'));
+assert.ok(js.includes('score >= 10'));
 assert.ok(!/script\.google\.com|fetch\(/.test(js));
 assert.ok(js.includes('https://aqua2lab.github.io/barcode-scanner/'));
 assert.ok(js.includes('https://aqua2lab.github.io/barcode-scanner/?store=outrun'));
@@ -42,9 +42,11 @@ const titles = [
   'Allow the camera',
   'Scan the barcode',
   'Type the UPC',
+  'No barcode or damaged barcode',
   'Check the item',
   'Product name',
   'Read the label',
+  'New or unknown product',
   'Enter the quantities',
   'Item already counted',
   'Save the count',
@@ -54,15 +56,18 @@ const titles = [
 ];
 titles.forEach(function (title) { assert.ok(js.includes("title: '" + title + "'"), title); });
 
-for (let i = 1; i <= 15; i++) {
+for (let i = 1; i <= 17; i++) {
   const file = 'training/step-' + String(i).padStart(2, '0') + '.png';
   assert.ok(fs.existsSync(file), file);
   assert.ok(js.includes(file), file);
 }
 
 const questions = js.split("q: '").length - 1;
-assert.strictEqual(questions, 10);
-assert.ok(js.includes('state.score >= 8'));
+assert.strictEqual(questions, 12);
+assert.ok(js.includes('state.score >= 10'));
+assert.ok(js.includes('out of 12'));
+assert.ok(js.includes('If a product has no barcode, tap No barcode, take one photo of the product, and enter the count. The manager will make a barcode for it.'));
+assert.ok(js.includes('NEW ITEM'));
 assert.ok(js.includes('state.answers[state.quiz]'));
 assert.ok(js.includes('function quizScore'));
 assert.ok(js.includes('Read name from label is optional'));

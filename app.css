@@ -114,3 +114,14 @@ body[data-label="Outrun"] .store-pick.on{background:#111827;color:#fbbf24;border
 .count-app .last-count{margin:6px 0 0;font-size:12px;font-weight:800;line-height:1.3}
 .count-app #st{margin-top:6px;font-size:13px;min-height:16px}
 .count-app .ocrbox{font-size:12px}
+#countPhotoInput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.count-app .flag-note{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#78350f;font-size:13px;font-weight:800;line-height:1.35}
+.count-app .flag-note.new-item{background:#dbeafe;color:#1e3a8a}
+.count-app .no-barcode-box{margin:0 0 8px}
+.count-app .photo-btn{margin-top:0;padding:12px;font-size:16px}
+.count-app .pill.no-barcode-pill{background:#b45309}
+.count-app #p2.no-barcode #manualBtn,.count-app #p2.no-barcode #noBarcodeBtn,.count-app #p2.no-barcode #manualBox{display:none}
+.count-app .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.count-app .thumb{position:relative;width:88px;height:88px}
+.count-app .thumb img{width:88px;height:88px;object-fit:cover;border-radius:14px;background:rgba(0,0,0,.25);display:block}
+.count-app .thumb-x{position:absolute;top:-6px;right:-6px;width:32px;height:32px;border:0;border-radius:50%;background:#fff;color:#6d28d9;font-size:22px;font-weight:800;line-height:1;cursor:pointer}
