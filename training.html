@@ -8,7 +8,24 @@
 <link rel="stylesheet" href="training/training.css">
 </head>
 <body>
-<main id="app"></main>
+<div class="training-shell">
+  <a class="back-app" id="backToApp" href="./">← Back to counting</a>
+  <main id="app"></main>
+</div>
 <script src="training/training.js"></script>
+<script>
+(function () {
+  var link = document.getElementById('backToApp');
+  if (!link) return;
+  link.addEventListener('click', function (e) {
+    try {
+      if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) {
+        e.preventDefault();
+        history.back();
+      }
+    } catch (err) {}
+  });
+})();
+</script>
 </body>
 </html>

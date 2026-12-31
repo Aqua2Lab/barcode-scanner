@@ -9,6 +9,8 @@ h1{font-size:30px;margin:8px 0 6px;letter-spacing:-.5px}
 .logo{font-size:64px;text-align:center;margin-top:6vh}
 .brand + .logo{margin-top:1vh}
 .brand{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.help-link{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:999px;background:#fff;color:#6d28d9;font-size:16px;font-weight:800;text-decoration:none;flex:0 0 auto;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.help-btn{display:block;text-align:center;text-decoration:none}
 .badge{display:inline-flex;align-items:center;background:#fff;color:#1d4ed8;border-radius:999px;padding:5px 12px;font-size:15px;font-weight:800;letter-spacing:.2px}
 .brandname{font-size:18px;font-weight:800;letter-spacing:-.3px}
 #p2 .brand{margin-bottom:12px}
@@ -23,7 +25,6 @@ p{line-height:1.5;opacity:.95;margin:8px 0}
 .save{background:linear-gradient(90deg,#10b981,#059669);color:#fff;margin-top:14px}
 .reset{background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.6);margin-top:10px}
 .photo-link{display:block;text-align:center;text-decoration:none}
-.training-link{display:block;text-align:center;margin-top:10px;color:#fff;font-size:15px;font-weight:800;text-decoration:underline}
 .cam{position:relative;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:4/3;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 video{width:100%;height:100%;object-fit:cover;display:block}
 .frame{position:absolute;inset:22% 12%;border:3px solid rgba(255,255,255,.85);border-radius:14px}
@@ -88,7 +89,8 @@ body[data-label="Outrun"] .store-pick.on{background:#111827;color:#fbbf24;border
 .count-app #p2.page{padding:0 10px calc(8px + env(safe-area-inset-bottom));max-width:520px}
 .count-app .store-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px 6px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#b91c1c;color:#fff;box-shadow:none;text-align:left}
 .count-app .store-banner.chevron,.count-app .store-banner.outrun{background:#b91c1c;color:#fff}
-.count-app .store-banner-text{flex:1;min-width:0;font-size:12px;font-weight:800;line-height:1.2;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count-app .store-banner-text{flex:1;min-width:0;font-size:12px;font-weight:800;line-height:1.2;letter-spacing:0;text-transform:none;white-space:normal;overflow:visible}
+.count-app .help-link-banner{margin-left:0;min-height:36px;padding:6px 10px;font-size:14px;border-radius:10px;background:#fff;color:#b91c1c;box-shadow:none}
 .count-app .store-change{margin:0;min-height:0;width:auto;flex:0 0 auto;padding:3px 7px;font-size:11px;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.7);white-space:nowrap}
 .count-app #p2 .cam{border-radius:14px;aspect-ratio:16/9;max-height:168px}
 .count-app #p2.count-locked .cam{display:none}
