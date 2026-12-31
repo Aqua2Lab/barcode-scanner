@@ -10,6 +10,11 @@ const app = fs.readFileSync('app.js', 'utf8');
 
 assert.ok(page.includes('training/training.js'));
 assert.ok(page.includes('training/training.css'));
+assert.ok(page.includes('id="backToApp"'));
+assert.ok(page.includes('href="./"'));
+assert.ok(page.includes('Back to counting'));
+assert.ok(page.includes('history.back()'));
+assert.ok(css.includes('.back-app'));
 assert.ok(js.includes('speechSynthesis'));
 assert.ok(js.includes("lang = 'en-US'") || js.includes('line.lang = \'en-US\''));
 assert.ok(js.includes('Replay'));
@@ -33,7 +38,9 @@ assert.ok(js.includes('green saved message') || js.includes('green check'));
 assert.ok(js.includes('home screen'));
 assert.ok(css.includes('min-height: 58px'));
 assert.ok(app.includes('training.html'));
-assert.ok(app.includes('Training'));
+assert.ok(app.includes('Help'));
+assert.ok(app.includes('helpLink'));
+assert.ok(app.includes('helpLinkCount'));
 
 const titles = [
   'Welcome',
